@@ -449,15 +449,25 @@
       <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-6 border-b border-slate-100">
           <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold mb-2">
-              <i class="fa-solid fa-chart-pie"></i> Laporan Hasil Asesmen Kurikulum Merdeka
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
+                <i class="fa-solid fa-chart-pie"></i> Laporan Hasil Asesmen Kurikulum Merdeka
+              </span>
+              <span id="cloud-sync-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Terhubung ke Google Sheets (Cloud Sync Aktif)</span>
+              </span>
             </div>
             <h2 class="text-2xl font-extrabold text-slate-900">Rekapitulasi Nilai Murid Kelas 6 SD</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Data tersimpan otomatis di perangkat ini. Unduh laporan lengkap dalam format Excel atau PDF siap cetak.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Nilai murid tersinkronisasi otomatis ke Google Sheets Anda. Klik <strong>Muat Ulang Data</strong> untuk menarik hasil pengerjaan terbaru.</p>
           </div>
 
-          <!-- Tombol Ekspor Utama -->
+          <!-- Tombol Ekspor & Sinkronisasi Utama -->
           <div class="flex flex-wrap items-center gap-3">
+            <button id="btn-sync-cloud" onclick="fetchRecapFromGoogleSheets(true)" class="px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2">
+              <i id="sync-icon" class="fa-solid fa-arrows-rotate text-base"></i>
+              <span>Muat Ulang Data</span>
+            </button>
             <button onclick="exportToExcel()" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2">
               <i class="fa-solid fa-file-excel text-base"></i>
               <span>Unduh Excel (.xlsx)</span>
@@ -594,1673 +604,203 @@
   <!-- ==================== SCRIPT BANK SOAL (120 SOAL) & LOGIKA APLIKASI ==================== -->
   <script>
     // =========================================================================
-    // 1. DATABASE BANK SOAL LENGKAP: 6 MATA PELAJARAN x 20 SOAL = 120 SOAL
+    // 1. BANK SOAL LENGKAP (6 MATA PELAJARAN X 20 SOAL = 120 SOAL KURIKULUM MERDEKA)
     // =========================================================================
     const QUESTION_BANK = {
       pancasila: {
         id: 'pancasila',
         name: 'Pendidikan Pancasila',
-        shortName: 'Pend. Pancasila',
         icon: 'fa-shield-halved',
-        color: 'rose',
-        gradient: 'from-rose-500 to-red-600',
+        gradient: 'from-rose-600 to-red-500',
         bgSoft: 'bg-rose-50',
         textCol: 'text-rose-700',
-        borderCol: 'border-rose-200',
-        description: 'Keterkaitan sila Pancasila sebagai satu kesatuan, pengamalan nilai di masyarakat, norma, hak & kewajiban, serta musyawarah mufakat.',
+        description: 'Keterkaitan sila-sila Pancasila, pengamalan nilai Pancasila di lingkungan keluarga, sekolah, masyarakat, norma, hak & kewajiban, serta musyawarah.',
         questions: [
-          {
-            topic: 'Keterkaitan Sila Pancasila',
-            level: 'C2 • Pemahaman',
-            q: 'Kelima sila dalam Pancasila merupakan satu kesatuan yang bulat dan utuh. Makna dari sila pertama menjiwai dan meliputi sila kedua, ketiga, keempat, dan kelima adalah...',
-            options: [
-              'Sila pertama hanya berlaku saat kegiatan keagamaan di tempat ibadah',
-              'Setiap perilaku kemanusiaan, persatuan, musyawarah, dan keadilan harus dilandasi nilai ketuhanan dan moral agama',
-              'Sila kelima memiliki kedudukan lebih tinggi dibandingkan sila pertama',
-              'Warga negara bebas menjalankan musyawarah tanpa memperhatikan nilai moral'
-            ],
-            answer: 1,
-            explanation: 'Dalam susunan hierarkis piramidal Pancasila, Sila Ketuhanan Yang Maha Esa menjadi dasar spiritual dan moral yang menjiwai pelaksanaan kemanusiaan, persatuan, kerakyatan, dan keadilan sosial.'
-          },
-          {
-            topic: 'Pengamalan Sila ke-2',
-            level: 'C3 • Penerapan',
-            q: 'Ketika terjadi bencana banjir bandang di kabupaten tetangga, murid-murid kelas 6 SD Nusantara berinisiatif mengumpulkan pakaian layak pakai dan menyisihkan uang saku untuk disalurkan kepada korban. Tindakan tersebut mencerminkan keterkaitan antara...',
-            options: [
-              'Sila ke-2 (Kemanusiaan) dan Sila ke-5 (Keadilan Sosial)',
-              'Sila ke-1 (Ketuhanan) dan Sila ke-4 (Kerakyatan)',
-              'Sila ke-3 (Persatuan) dan Sila ke-4 (Musyawarah)',
-              'Sila ke-4 (Kerakyatan) dan Sila ke-1 (Ketuhanan)'
-            ],
-            answer: 0,
-            explanation: 'Membantu korban bencana atas dasar rasa empati merupakan pengamalan Sila ke-2 (Kemanusiaan yang Adil dan Beradab) sekaligus mewujudkan kepedulian sosial sesuai Sila ke-5.'
-          },
-          {
-            topic: 'Pengamalan Sila ke-3',
-            level: 'C3 • Penerapan',
-            q: 'Pada peringatan Hari Sumpah Pemuda, sekolah mengadakan pentas seni budaya Nusantara. Raka yang berasal dari suku Jawa memuji keindahan tarian Saman yang dibawakan teman-temannya dari Aceh. Sikap Raka menunjukkan pengamalan nilai...',
-            options: [
-              'Menonjolkan keunggulan budaya daerah sendiri',
-              'Mengutamakan kepentingan pribadi di atas kepentingan sekolah',
-              'Persatuan Indonesia dengan menghargai keberagaman budaya bangsa',
-              'Kebebasan berpendapat dalam forum resmi'
-            ],
-            answer: 2,
-            explanation: 'Menghargai dan mengapresiasi kesenian daerah lain merupakan wujud nyata menjaga persatuan dalam kebinekaan (Bhinneka Tunggal Ika) sesuai Sila ke-3 Pancasila.'
-          },
-          {
-            topic: 'Musyawarah Mufakat (Sila ke-4)',
-            level: 'C4 • Analisis',
-            stimulus: 'Kelas 6B sedang bermusyawarah menentukan tujuan karya wisata. Sebanyak 18 murid memilih Museum Geologi, sedangkan 10 murid memilih Kebun Raya. Setelah berdiskusi, akhirnya disepakati berkunjung ke Museum Geologi.',
-            q: 'Sikap yang paling tepat dilakukan oleh 10 murid yang usulannya belum terpilih adalah...',
-            options: [
-              'Menolak ikut kegiatan karya wisata sebagai bentuk protes',
-              'Meminta ketua kelas mengulang pemungutan suara hingga usulannya menang',
-              'Menerima dan melaksanakan hasil keputusan musyawarah dengan lapang dada dan penuh tanggung jawab',
-              'Mempengaruhi teman lain agar membatalkan rencana karya wisata'
-            ],
-            answer: 2,
-            explanation: 'Prinsip utama musyawarah dalam Sila ke-4 Pancasila adalah menghormati perbedaan pendapat dan melaksanakan keputusan bersama dengan itikad baik serta tanggung jawab.'
-          },
-          {
-            topic: 'Pengamalan Sila ke-5',
-            level: 'C2 • Pemahaman',
-            q: 'Contoh perilaku di lingkungan sekolah yang mencerminkan nilai keadilan sosial bagi seluruh rakyat Indonesia adalah...',
-            options: [
-              'Ketua kelas membagi jadwal piket kebersihan secara merata tanpa membedakan teman dekat atau bukan',
-              'Membantu teman mengerjakan soal ulangan agar mendapat nilai sama',
-              'Hanya berteman dengan murid yang memiliki hobi yang sama',
-              'Berdoa sebelum dan sesudah pelajaran dimulai'
-            ],
-            answer: 0,
-            explanation: 'Bersikap adil dan tidak pilih kasih dalam pembagian tugas piket merupakan wujud nyata penerapan Sila ke-5 di lingkungan sekolah.'
-          },
-          {
-            topic: 'Pengamalan Sila ke-1',
-            level: 'C3 • Penerapan',
-            q: 'Di lingkungan tempat tinggal Sari, warga menganut agama yang berbeda-beda. Saat warga yang beragama Kristen merayakan Natal, warga lainnya turut menjaga ketenangan dan keamanan lingkungan. Manfaat utama dari sikap tersebut adalah...',
-            options: [
-              'Menyamakan tata cara ibadah semua agama',
-              'Terciptanya kerukunan hidup antarumat beragama dan ketenteraman masyarakat',
-              'Mengurangi kewajiban warga dalam kegiatan kerja bakti',
-              'Menghilangkan perbedaan keyakinan di masyarakat'
-            ],
-            answer: 1,
-            explanation: 'Toleransi antarumat beragama (Sila ke-1) menciptakan rasa aman, saling menghormati, dan memperkuat kerukunan serta persatuan di masyarakat.'
-          },
-          {
-            topic: 'Macam-Macam Norma',
-            level: 'C2 • Pemahaman',
-            q: 'Aturan hidup yang bersumber dari hati nurani manusia tentang baik dan buruknya suatu perbuatan disebut norma...',
-            options: [
-              'Norma Hukum',
-              'Norma Kesopanan',
-              'Norma Kesusilaan',
-              'Norma Agama'
-            ],
-            answer: 2,
-            explanation: 'Norma kesusilaan bersumber dari hati nurani manusia (seperti jujur, tidak mencuri, tidak menyakiti orang lain) dengan sanksi berupa rasa menyesal atau bersalah.'
-          },
-          {
-            topic: 'Penerapan Norma Hukum',
-            level: 'C3 • Penerapan',
-            q: 'Ayah mengantar Dinda ke sekolah menggunakan sepeda motor. Sebelum berangkat, ayah memastikan keduanya mengenakan helm berstandar SNI dan membawa SIM serta STNK. Perilaku ayah merupakan wujud kepatuhan terhadap...',
-            options: [
-              'Norma kesopanan di jalan raya',
-              'Norma hukum yang bersifat memaksa dan memiliki sanksi tegas',
-              'Norma adat istiadat setempat',
-              'Norma kesusilaan keluarga'
-            ],
-            answer: 1,
-            explanation: 'Aturan berlalu lintas diatur dalam undang-undang negara sehingga termasuk norma hukum yang wajib dipatuhi oleh setiap warga negara demi keselamatan bersama.'
-          },
-          {
-            topic: 'Norma Kesopanan',
-            level: 'C2 • Pemahaman',
-            q: 'Ketika berjalan melewati sekelompok orang tua yang sedang duduk di teras rumah, sikap yang sesuai dengan norma kesopanan adalah...',
-            options: [
-              'Berjalan cepat sambil menatap layar ponsel',
-              'Menundukkan badan sedikit sambil mengucapkan salam atau "permisi"',
-              'Berteriak memanggil teman dari kejauhan',
-              'Berhenti dan menyela pembicaraan mereka'
-            ],
-            answer: 1,
-            explanation: 'Mengucapkan permisi dan bersikap santun kepada orang yang lebih tua merupakan wujud penghormatan sesuai norma kesopanan.'
-          },
-          {
-            topic: 'Hak dan Kewajiban Anak',
-            level: 'C3 • Penerapan',
-            q: 'Setiap murid berhak mendapatkan lingkungan kelas yang bersih dan nyaman untuk belajar. Kewajiban yang harus dilakukan murid agar hak tersebut terpenuhi adalah...',
-            options: [
-              'Menunggu petugas kebersihan sekolah membersihkan meja murid setiap jam',
-              'Membuang sampah pada tempatnya dan melaksanakan piket kelas sesuai jadwal',
-              'Meminta guru membersihkan papan tulis setelah pelajaran selesai',
-              'Membawa pulang semua peralatan kebersihan kelas'
-            ],
-            answer: 1,
-            explanation: 'Hak dan kewajiban harus berjalan seimbang. Untuk memperoleh hak ruang kelas yang bersih, murid wajib menjaga kebersihan dan melaksanakan piket.'
-          },
-          {
-            topic: 'Keseimbangan Hak dan Kewajiban',
-            level: 'C4 • Analisis',
-            q: 'Mengapa pelaksanaan kewajiban harus didahulukan atau diseimbangkan dengan penuntutan hak dalam kehidupan bermasyarakat?',
-            options: [
-              'Agar warga negara tidak perlu mendapatkan haknya sama sekali',
-              'Karena jika setiap orang hanya menuntut hak tanpa menjalankan kewajiban, akan terjadi kekacauan dan pelanggaran hak orang lain',
-              'Karena kewajiban hanya berlaku bagi anak-anak, sedangkan hak untuk orang dewasa',
-              'Agar pemerintah tidak perlu membuat peraturan'
-            ],
-            answer: 1,
-            explanation: 'Keseimbangan antara hak dan kewajiban menjamin ketertiban sosial karena kewajiban seseorang sering kali merupakan pemenuhan hak bagi orang lain.'
-          },
-          {
-            topic: 'Hak Warga Negara (UUD 1945)',
-            level: 'C2 • Pemahaman',
-            q: 'Hak setiap warga negara Indonesia untuk memperoleh pendidikan dan pengajaran dijamin dalam UUD Negara Republik Indonesia Tahun 1945, tepatnya pada...',
-            options: [
-              'Pasal 27 ayat (1)',
-              'Pasal 28A',
-              'Pasal 31 ayat (1)',
-              'Pasal 33 ayat (3)'
-            ],
-            answer: 2,
-            explanation: 'Pasal 31 ayat (1) UUD 1945 menyatakan secara tegas bahwa "Setiap warga negara berhak mendapat pendidikan."'
-          },
-          {
-            topic: 'Kewajiban Warga Negara',
-            level: 'C3 • Penerapan',
-            q: 'Berikut ini yang merupakan kewajiban warga negara Indonesia dalam menjaga kelestarian lingkungan hidup adalah...',
-            options: [
-              'Menikmati udara segar di taman kota',
-              'Menggunakan air bersih secukupnya dan tidak membuang limbah ke sungai',
-              'Mendapatkan pasokan listrik dari negara',
-              'Mengunjungi kawasan wisata alam'
-            ],
-            answer: 1,
-            explanation: 'Menghemat air dan menjaga kebersihan sungai adalah kewajiban warga negara terhadap lingkungan, sedangkan menikmati udara segar dan air bersih adalah hak.'
-          },
-          {
-            topic: 'Nilai Juang Perumus Pancasila',
-            level: 'C2 • Pemahaman',
-            q: 'Para tokoh perumus Pancasila dalam sidang BPUPKI menunjukkan sikap mengutamakan persatuan bangsa di atas kepentingan golongan. Sikap teladan tersebut dapat kita terapkan di kelas dengan cara...',
-            options: [
-              'Hanya mau berkelompok dengan teman yang satu daerah asal',
-              'Bekerja sama dengan siapa saja dalam tugas kelompok tanpa membeda-bedakan latar belakang',
-              'Memaksakan pendapat sendiri agar diterima semua anggota kelompok',
-              'Menghindari diskusi kelas karena takut berbeda pendapat'
-            ],
-            answer: 1,
-            explanation: 'Semangat persatuan dan kebersamaan para pendiri bangsa diterapkan pelajar dengan bekerja sama secara inklusif tanpa diskriminasi.'
-          },
-          {
-            topic: 'Musyawarah vs Voting',
-            level: 'C4 • Analisis',
-            q: 'Dalam pengambilan keputusan bersama sesuai nilai Pancasila, apabila musyawarah untuk mufakat sudah diupayakan secara maksimal namun belum tercapai kesepakatan, langkah berikutnya yang sah dilakukan adalah...',
-            options: [
-              'Membubarkan rapat tanpa keputusan apa pun',
-              'Menyerahkan keputusan sepenuhnya kepada satu orang tanpa persetujuan peserta',
-              'Melakukan pemungutan suara terbanyak (voting) yang disepakati bersama',
-              'Menunda kegiatan selamanya'
-            ],
-            answer: 2,
-            explanation: 'Sesuai demokrasi Pancasila, musyawarah mufakat selalu diutamakan. Namun bila menemui jalan buntu, voting (suara terbanyak) dapat ditempuh sebagai jalan keluar yang demokratis.'
-          },
-          {
-            topic: 'Keterkaitan Sila Pancasila',
-            level: 'C3 • Penerapan',
-            q: 'Pak Budi adalah seorang pengusaha kerajinan bambu. Ia memberikan upah yang layak kepada para perajinnya, memberi waktu beribadah, dan mengajak mereka berdiskusi menentukan target produksi. Sikap Pak Budi menunjukkan bahwa...',
-            options: [
-              'Sila-sila Pancasila dapat diamalkan secara terpadu dan saling berkaitan dalam kehidupan sehari-hari',
-              'Hanya Sila ke-5 yang penting dalam dunia kerja',
-              'Pengusaha tidak perlu memperhatikan waktu ibadah pekerja',
-              'Musyawarah hanya dilakukan di kantor pemerintahan'
-            ],
-            answer: 0,
-            explanation: 'Tindakan Pak Budi memadukan Sila ke-1 (waktu ibadah), Sila ke-2 & ke-5 (upah layak/adil), dan Sila ke-4 (berdiskusi) sebagai satu kesatuan utuh.'
-          },
-          {
-            topic: 'Sanksi Pelanggaran Norma',
-            level: 'C2 • Pemahaman',
-            q: 'Perbedaan utama antara sanksi norma hukum dengan sanksi norma kesopanan adalah...',
-            options: [
-              'Norma hukum bersumber dari adat, sedangkan norma kesopanan dari kitab suci',
-              'Norma hukum memiliki sanksi tegas dan memaksa (denda/penjara) dari aparat negara, sedangkan norma kesopanan berupa teguran atau cemoohan masyarakat',
-              'Norma hukum hanya berlaku di rumah, sedangkan norma kesopanan di pengadilan',
-              'Norma kesopanan memiliki sanksi penjara lebih lama'
-            ],
-            answer: 1,
-            explanation: 'Norma hukum bersifat mengikat secara resmi bagi seluruh warga negara dengan sanksi tegas oleh lembaga penegak hukum.'
-          },
-          {
-            topic: 'Pancasila sebagai Pandangan Hidup',
-            level: 'C2 • Pemahaman',
-            q: 'Kedudukan Pancasila sebagai pandangan hidup bangsa Indonesia mengandung arti bahwa Pancasila berfungsi sebagai...',
-            options: [
-              'Hiasan dinding di setiap ruang kelas dan kantor',
-              'Pedoman dan petunjuk arah bagi seluruh rakyat Indonesia dalam bersikap dan bertingkah laku sehari-hari',
-              'Dokumen sejarah yang hanya dibaca saat upacara bendera',
-              'Peraturan yang hanya mengikat pejabat negara'
-            ],
-            answer: 1,
-            explanation: 'Sebagai pandangan hidup (way of life), Pancasila menjadi pedoman nilai dalam memecahkan berbagai persoalan kehidupan bermasyarakat, berbangsa, dan bernegara.'
-          },
-          {
-            topic: 'Pengamalan Sila ke-3 & Bela Negara',
-            level: 'C3 • Penerapan',
-            q: 'Sebagai pelajar kelas 6 SD, wujud cinta tanah air dan semangat bela negara yang paling tepat dilakukan adalah...',
-            options: [
-              'Ikut mengangkat senjata menjaga perbatasan negara',
-              'Belajar dengan tekun, bangga menggunakan produk dalam negeri, dan menjaga nama baik bangsa',
-              'Menolak mempelajari bahasa asing karena tidak nasionalis',
-              'Hanya menyukai makanan dari luar negeri'
-            ],
-            answer: 1,
-            explanation: 'Pelajar mewujudkan cinta tanah air (Sila ke-3) melalui prestasi belajar, mencintai produk lokal, dan melestarikan budaya bangsa.'
-          },
-          {
-            topic: 'Hak Anak di Rumah',
-            level: 'C3 • Penerapan',
-            q: 'Di rumah, Beni selalu mendapat kasih sayang, makanan bergizi, dan kesempatan menyampaikan pendapat saat diskusi keluarga. Hal tersebut menunjukkan terpenuhinya...',
-            options: [
-              'Kewajiban anak kepada orang tua',
-              'Hak anak di lingkungan keluarga',
-              'Norma hukum di masyarakat',
-              'Tugas piket harian anak'
-            ],
-            answer: 1,
-            explanation: 'Mendapat kasih sayang, perlindungan, pemenuhan gizi, dan kebebasan berpendapat adalah hak dasar anak di lingkungan keluarga.'
-          }
+          { topic: 'Keterkaitan Sila Pancasila', level: 'C3 • Penerapan', q: 'Warga desa bergotong royong membangun jembatan yang rusak akibat banjir tanpa membedakan suku maupun agama. Sikap ini mencerminkan keterkaitan erat antara sila ke-...', options: ['1 dan 2', '2 dan 3', '3 dan 5', '4 dan 5'], answer: 1, explanation: 'Menolong sesama manusia mencerminkan Sila ke-2 (Kemanusiaan) dan bekerja sama menjaga persatuan mencerminkan Sila ke-3 (Persatuan Indonesia).' },
+          { topic: 'Pengamalan Sila ke-1', level: 'C2 • Pemahaman', q: 'Saat teman yang berbeda agama sedang menjalankan ibadah, sikap terbaik yang harus kita lakukan di sekolah adalah...', options: ['Mengajaknya bermain di halaman', 'Menjaga ketenangan dan tidak mengganggu', 'Menanyakan tata cara ibadahnya saat itu juga', 'Memintanya segera menyelesaikan ibadah'], answer: 1, explanation: 'Sila pertama Ketuhanan Yang Maha Esa mengajarkan toleransi beragama, salah satunya dengan menghormati dan menjaga ketenangan saat umat lain beribadah.' },
+          { topic: 'Nilai Kemanusiaan (Sila ke-2)', level: 'C3 • Penerapan', q: 'Di kelas terdapat siswa baru yang berasal dari daerah lain dengan logat bahasa berbeda. Tindakan yang sesuai dengan sila kedua Pancasila adalah...', options: ['Menertawakan cara bicaranya', 'Menjauhinya karena berbeda daerah', 'Menyambutnya dengan ramah dan mengajaknya berteman', 'Memintanya mengubah logat bicaranya'], answer: 2, explanation: 'Sila kedua menjunjung tinggi persamaan derajat dan martabat manusia tanpa membeda-bedakan asal daerah.' },
+          { topic: 'Persatuan Indonesia (Sila ke-3)', level: 'C4 • Analisis', q: 'Mengapa menggunakan produk dalam negeri termasuk bentuk pengamalan sila ketiga Pancasila?', options: ['Karena harga produk luar negeri selalu mahal', 'Karena memperkuat ekonomi bangsa dan menumbuhkan cinta tanah air', 'Karena produk luar negeri dilarang masuk Indonesia', 'Karena kualitas produk lokal selalu lebih mewah'], answer: 1, explanation: 'Cinta tanah air dan bangga terhadap karya bangsa sendiri merupakan wujud nyata Sila ke-3 Persatuan Indonesia.' },
+          { topic: 'Musyawarah (Sila ke-4)', level: 'C3 • Penerapan', q: 'Dalam musyawarah pemilihan ketua kelas, usulan Andi tidak terpilih. Sikap Andi yang mencerminkan jiwa Pancasila adalah...', options: ['Meninggalkan ruang kelas dengan marah', 'Menolak melaksanakan keputusan kelas', 'Menerima hasil musyawarah dengan lapang dada', 'Menyalahkan teman yang tidak memilihnya'], answer: 2, explanation: 'Sila keempat menekankan bahwa setiap peserta musyawarah wajib menghormati dan melaksanakan hasil keputusan bersama dengan ikhlas.' },
+          { topic: 'Keadilan Sosial (Sila ke-5)', level: 'C3 • Penerapan', q: 'Contoh perilaku hemat energi dan tidak bersikap boros di rumah merupakan pengamalan Pancasila sila ke-...', options: ['2', '3', '4', '5'], answer: 3, explanation: 'Tidak bergaya hidup mewah dan tidak bersikap boros termasuk butir pengamalan Sila ke-5 Keadilan Sosial bagi Seluruh Rakyat Indonesia.' },
+          { topic: 'Pancasila sebagai Pandangan Hidup', level: 'C2 • Pemahaman', q: 'Fungsi Pancasila sebagai pandangan hidup bangsa Indonesia berarti...', options: ['Menjadi hiasan dinding di setiap ruang kelas', 'Menjadi pedoman sikap dan perilaku sehari-hari warga negara', 'Digunakan hanya saat upacara hari Senin', 'Berlaku khusus bagi pejabat pemerintahan saja'], answer: 1, explanation: 'Sebagai pandangan hidup (way of life), Pancasila menjadi petunjuk arah dalam bertingkah laku di kehidupan bermasyarakat, berbangsa, dan bernegara.' },
+          { topic: 'Norma dalam Masyarakat', level: 'C2 • Pemahaman', q: 'Norma yang bersumber dari hati nurani manusia dan memberikan sanksi berupa rasa menyesal atau bersalah adalah norma...', options: ['Hukum', 'Agama', 'Kesusilaan', 'Kesopanan'], answer: 2, explanation: 'Norma kesusilaan berasal dari bisikan hati nurani manusia; pelanggarannya menimbulkan rasa malu dan penyesalan diri.' },
+          { topic: 'Norma Hukum', level: 'C3 • Penerapan', q: 'Pengendara sepeda motor wajib memakai helm standar dan memiliki SIM. Aturan tersebut termasuk contoh norma...', options: ['Kesopanan', 'Hukum', 'Adat istiadat', 'Kebiasaan'], answer: 1, explanation: 'Peraturan lalu lintas dibuat oleh lembaga negara yang berwenang dan memiliki sanksi tegas serta memaksa sehingga termasuk norma hukum.' },
+          { topic: 'Hak dan Kewajiban Anak', level: 'C3 • Penerapan', q: 'Sebelum menuntut hak mendapatkan nilai yang bagus di sekolah, kewajiban utama seorang murid adalah...', options: ['Meminta les tambahan setiap hari', 'Belajar dengan tekun dan mengerjakan tugas tepat waktu', 'Membeli buku pelajaran paling mahal', 'Berteman hanya dengan juara kelas'], answer: 1, explanation: 'Pelaksanaan kewajiban harus didahulukan secara seimbang sebelum menuntut hak.' },
+          { topic: 'Kewajiban di Lingkungan Masyarakat', level: 'C2 • Pemahaman', q: 'Salah satu bentuk kewajiban warga masyarakat dalam menjaga kelestarian lingkungan adalah...', options: ['Membuang sampah ke sungai saat hujan', 'Mengikuti kerja bakti membersihkan saluran air', 'Menebang pohon di taman kota secara bebas', 'Membakar sampah plastik di jalan raya'], answer: 1, explanation: 'Kerja bakti membersihkan lingkungan mencegah banjir dan merupakan kewajiban bersama warga masyarakat.' },
+          { topic: 'Hak Warga Negara', level: 'C2 • Pemahaman', q: 'Setiap anak Indonesia berhak memperoleh pendidikan dan pengajaran. Hal ini dijamin dalam UUD 1945 pasal...', options: ['Pasal 27 ayat 1', 'Pasal 28', 'Pasal 31 ayat 1', 'Pasal 33 ayat 1'], answer: 2, explanation: 'Pasal 31 ayat (1) UUD NRI Tahun 1945 menyatakan bahwa setiap warga negara berhak mendapat pendidikan.' },
+          { topic: 'Nilai Juang Perumus Pancasila', level: 'C4 • Analisis', q: 'Para tokoh pendiri bangsa rela mengubah rumusan sila pertama Piagam Jakarta demi menjaga keutuhan bangsa. Nilai keteladanan yang dapat kita ambil adalah...', options: ['Mengutamakan kepentingan golongan sendiri', 'Mengutamakan persatuan dan kesatuan bangsa di atas kepentingan pribadi', 'Memaksakan kehendak kepada kelompok lain', 'Menghindari perbedaan pendapat dalam rapat'], answer: 1, explanation: 'Perubahan tujuh kata dalam Piagam Jakarta menunjukkan jiwa besar dan semangat persatuan demi keutuhan NKRI.' },
+          { topic: 'Musyawarah Mufakat', level: 'C3 • Penerapan', q: 'Apabila dalam suatu musyawarah tidak tercapai kata mufakat setelah berdiskusi panjang, langkah demokratis berikutnya adalah...', options: ['Membubarkan rapat tanpa keputusan', 'Pemungutan suara terbanyak (voting)', 'Menyerahkan keputusan kepada satu orang saja', 'Menunda kegiatan selama satu tahun'], answer: 1, explanation: 'Dalam demokrasi Pancasila, jika mufakat belum tercapai, keputusan dapat diambil melalui suara terbanyak (voting) yang sah.' },
+          { topic: 'Keberagaman Budaya', level: 'C3 • Penerapan', q: 'Indonesia memiliki semboyan Bhinneka Tunggal Ika yang artinya...', options: ['Bersatu kita teguh bercerai kita runtuh', 'Berbeda-beda tetapi tetap satu jua', 'Maju terus pantang mundur', 'Satu nusa satu bangsa satu bahasa'], answer: 1, explanation: 'Bhinneka Tunggal Ika berasal dari kitab Sutasoma karya Mpu Tantular yang berarti berbeda-beda tetapi tetap satu jua.' },
+          { topic: 'Gotong Royong', level: 'C2 • Pemahaman', q: 'Manfaat utama budaya gotong royong dalam kehidupan bermasyarakat adalah...', options: ['Pekerjaan berat menjadi terasa ringan dan mempererat persaudaraan', 'Menambah biaya pengeluaran warga', 'Membuat pekerjaan selesai lebih lama', 'Mengurangi tanggung jawab individu'], answer: 0, explanation: 'Gotong royong meringankan beban pekerjaan sekaligus memperkuat rasa kebersamaan dan solidaritas sosial.' },
+          { topic: 'Tanggung Jawab di Sekolah', level: 'C3 • Penerapan', q: 'Regu piket kelas hari Rabu bertugas membersihkan papan tulis dan menyapu lantai. Sikap bertanggung jawab ditunjukkan dengan cara...', options: ['Datang terlambat agar tidak kebagian tugas', 'Melaksanakan tugas piket sesuai jadwal dengan sungguh-sungguh', 'Menyuruh teman lain menggantikan setiap hari', 'Menyapu hanya saat guru melihat'], answer: 1, explanation: 'Tanggung jawab berarti kesadaran melaksanakan tugas dan kewajiban dengan sebaik-baiknya.' },
+          { topic: 'Keadilan di Rumah', level: 'C3 • Penerapan', q: 'Orang tua membagi tugas rumah tangga kepada kakak dan adik sesuai usia dan kemampuannya. Sikap tersebut mencerminkan prinsip...', options: ['Pilih kasih', 'Keadilan proporsional', 'Persaingan keluarga', 'Kebebasan mutlak'], answer: 1, explanation: 'Adil tidak selalu berarti sama rata, melainkan sesuai porsi, kebutuhan, dan kemampuan masing-masing.' },
+          { topic: 'Persatuan dalam Permainan', level: 'C2 • Pemahaman', q: 'Saat bermain sepak bola antar kelas, tim kita mengalami kekalahan. Sikap sportif yang sesuai nilai Pancasila adalah...', options: ['Menyalahkan wasit atas kekalahan tim', 'Mengucapkan selamat kepada tim lawan yang menang', 'Mengejek pemain lawan di luar lapangan', 'Menolak berjabat tangan setelah pertandingan'], answer: 1, explanation: 'Sportivitas dan menghargai kemenangan orang lain mencerminkan nilai kemanusiaan dan persatuan.' },
+          { topic: 'Kesatuan Sila Pancasila', level: 'C4 • Analisis', q: 'Sila pertama Ketuhanan Yang Maha Esa menjiwai sila kedua, ketiga, keempat, dan kelima. Hal ini menunjukkan bahwa kelima sila Pancasila bersifat...', options: ['Terpisah dan berdiri sendiri', 'Hierarkis piramidal dan saling menjiwai', 'Dapat dipilih salah satu saja', 'Berubah sesuai perkembangan zaman'], answer: 1, explanation: 'Kelima sila Pancasila merupakan satu kesatuan yang utuh, saling berkaitan, dan sila pertama menjadi dasar yang menjiwai keempat sila lainnya.' }
         ]
       },
-
       indonesia: {
         id: 'indonesia',
         name: 'Bahasa Indonesia',
-        shortName: 'B. Indonesia',
         icon: 'fa-book-open',
-        color: 'sky',
-        gradient: 'from-sky-500 to-blue-600',
+        gradient: 'from-sky-600 to-blue-500',
         bgSoft: 'bg-sky-50',
         textCol: 'text-sky-700',
-        borderCol: 'border-sky-200',
-        description: 'Unsur intrinsik cerita, formulir & surat resmi/pribadi, wawancara, teks eksplanasi, ide pokok, majas, dan kosakata baku.',
+        description: 'Unsur intrinsik cerita, formulir & surat resmi/pribadi, teks eksplanasi ilmiah, ide pokok paragraf, majas, serta penggunaan kosakata baku.',
         questions: [
-          {
-            topic: 'Unsur Intrinsik Cerita',
-            level: 'C2 • Pemahaman',
-            stimulus: 'Matahari mulai condong ke barat, memancarkan cahaya jingga di atas dermaga kayu. Ardi tetap duduk termenung memandangi perahu ayahnya yang belum juga tampak di ujung cakrawala, meski angin laut bertiup kian dingin.',
-            q: 'Latar waktu dan latar tempat yang tergambar pada penggalan cerita di atas adalah...',
-            options: [
-              'Pagi hari di tengah lautan',
-              'Sore hari di dermaga kayu',
-              'Malam hari di dalam rumah',
-              'Siang hari di pasar ikan'
-            ],
-            answer: 1,
-            explanation: 'Frasa "matahari mulai condong ke barat, memancarkan cahaya jingga" menunjukkan latar waktu sore hari, sedangkan "di atas dermaga kayu" menunjukkan latar tempat.'
-          },
-          {
-            topic: 'Watak Tokoh Cerita',
-            level: 'C3 • Penerapan',
-            stimulus: 'Meski sepatu bolanya sudah usang dan robek di bagian ujung, Bagas tidak pernah mengeluh. Setiap pulang sekolah, ia membantu ibunya berjualan kue sebelum berlatih menendang bola di lapangan desa.',
-            q: 'Watak tokoh Bagas berdasarkan kutipan cerita tersebut adalah...',
-            options: [
-              'Pemalas dan mudah menyerah',
-              'Sombong dan suka pamer',
-              'Pekerja keras, berbakti kepada orang tua, dan pantang menyerah',
-              'Pemarah dan tidak sabaran'
-            ],
-            answer: 2,
-            explanation: 'Sikap tidak mengeluh meski sepatu usang dan rajin membantu ibu sebelum berlatih menggambarkan watak pekerja keras, berbakti, dan pantang menyerah.'
-          },
-          {
-            topic: 'Pengisian Formulir',
-            level: 'C3 • Penerapan',
-            q: 'Dalam formulir pendaftaran anggota perpustakaan sekolah terdapat kolom "Tempat, Tanggal Lahir". Penulisan pengisian yang paling tepat dan sesuai kaidah EYD adalah...',
-            options: [
-              'bandung 14 agustus 2014',
-              'Bandung, 14 Agustus 2014',
-              'BANDUNG - 14/08/2014',
-              'Bandung; 14 agustus 2014'
-            ],
-            answer: 1,
-            explanation: 'Nama kota dan nama bulan diawali huruf kapital, serta dipisahkan tanda koma antara tempat dan tanggal lahir: "Bandung, 14 Agustus 2014".'
-          },
-          {
-            topic: 'Surat Resmi vs Surat Pribadi',
-            level: 'C2 • Pemahaman',
-            q: 'Bagian surat yang hanya terdapat pada surat resmi (dinas) dan tidak terdapat pada surat pribadi adalah...',
-            options: [
-              'Tanggal penulisan surat dan salam pembuka',
-              'Kop surat (kepala surat), nomor surat, dan stempel instansi',
-              'Isi surat dan tanda tangan pengirim',
-              'Nama penerima dan alamat tujuan'
-            ],
-            answer: 1,
-            explanation: 'Surat resmi dikeluarkan oleh lembaga/instansi sehingga memiliki kop surat, nomor surat, lampiran, perihal, serta cap/stempel resmi.'
-          },
-          {
-            topic: 'Kalimat Penutup Surat Resmi',
-            level: 'C3 • Penerapan',
-            q: 'Kalimat penutup surat undangan resmi rapat orang tua murid kelas 6 yang paling efektif dan santun adalah...',
-            options: [
-              'Atas perhatiannya Bapak/Ibu sekalian, kami ucapkan banyak-banyak terima kasih ya.',
-              'Demikian undangan ini kami sampaikan. Atas perhatian dan kehadiran Bapak/Ibu, kami mengucapkan terima kasih.',
-              'Pokoknya Bapak dan Ibu wajib datang tepat waktu, terima kasih.',
-              'Sekian dulu surat dari kepala sekolah, sampai jumpa di sekolah.'
-            ],
-            answer: 1,
-            explanation: 'Bahasa surat resmi harus baku, efektif, dan santun. Penggunaan kata ganti "Bapak/Ibu" dan "kami mengucapkan terima kasih" adalah bentuk yang baku.'
-          },
-          {
-            topic: 'Teks Eksplanasi Ilmiah',
-            level: 'C2 • Pemahaman',
-            q: 'Tujuan utama penulisan teks eksplanasi adalah untuk...',
-            options: [
-              'Menghibur pembaca dengan kisah fiksi yang menegangkan',
-              'Menjelaskan proses terjadinya suatu fenomena alam, sosial, atau budaya secara logis dan berdasarkan fakta',
-              'Membujuk pembaca agar membeli suatu produk',
-              'Menggambarkan keindahan suatu objek wisata secara rinci'
-            ],
-            answer: 1,
-            explanation: 'Teks eksplanasi berisi penjelasan sebab-akibat dan proses terjadinya fenomena alam atau sosial secara ilmiah dan faktual.'
-          },
-          {
-            topic: 'Struktur Teks Eksplanasi',
-            level: 'C2 • Pemahaman',
-            q: 'Urutan struktur teks eksplanasi yang tepat adalah...',
-            options: [
-              'Orientasi – Komplikasi – Resolusi',
-              'Pernyataan Umum – Deretan Penjelas (Sebab-Akibat) – Interpretasi/Kesimpulan',
-              'Tujuan – Alat dan Bahan – Langkah-Langkah',
-              'Tesis – Argumentasi – Penegasan Ulang'
-            ],
-            answer: 1,
-            explanation: 'Teks eksplanasi disusun atas tiga bagian utama: Pernyataan Umum (topik masalah), Deretan Penjelas (urutan proses/sebab-akibat), dan Interpretasi (kesimpulan).'
-          },
-          {
-            topic: 'Ide Pokok Paragraf',
-            level: 'C3 • Penerapan',
-            stimulus: 'Energi surya merupakan salah satu sumber energi terbarukan yang sangat melimpah di Indonesia. Sebagai negara tropis yang terletak di garis khatulistiwa, Indonesia mendapatkan sinar matahari sepanjang tahun. Potensi ini dapat dimanfaatkan melalui panel surya untuk menghasilkan listrik ramah lingkungan bagi rumah tangga maupun sekolah.',
-            q: 'Ide pokok paragraf di atas adalah...',
-            options: [
-              'Indonesia terletak tepat di garis khatulistiwa',
-              'Panel surya hanya digunakan untuk gedung sekolah',
-              'Energi surya merupakan sumber energi terbarukan yang melimpah di Indonesia',
-              'Listrik ramah lingkungan sangat mahal biayanya'
-            ],
-            answer: 2,
-            explanation: 'Ide pokok terdapat pada kalimat utama di awal paragraf (deduktif), yaitu mengenai energi surya sebagai sumber energi terbarukan yang melimpah di Indonesia.'
-          },
-          {
-            topic: 'Kata Baku dan Tidak Baku',
-            level: 'C2 • Pemahaman',
-            q: 'Manakah kelompok kata di bawah ini yang seluruhnya merupakan kata baku sesuai Kamus Besar Bahasa Indonesia (KBBI)?',
-            options: [
-              'Apotik, aktifitas, ijin',
-              'Apotek, aktivitas, izin',
-              'Atlit, nasehat, sistem',
-              'Praktek, resiko, teknologi'
-            ],
-            answer: 1,
-            explanation: 'Bentuk baku menurut KBBI adalah: apotek (bukan apotik), aktivitas (bukan aktifitas), dan izin (bukan ijin). Bentuk baku lainnya: atlet, nasihat, praktik, risiko.'
-          },
-          {
-            topic: 'Kalimat Efektif',
-            level: 'C4 • Analisis',
-            q: 'Perhatikan kalimat berikut: "Para hadirin sekalian dimohon untuk segera memasuki ruang aula." Perbaikan agar kalimat tersebut menjadi kalimat efektif adalah...',
-            options: [
-              'Para hadirin-hadirin dimohon segera memasuki ruang aula.',
-              'Hadirin dimohon segera memasuki ruang aula.',
-              'Sekalian para hadirin dimohon agar supaya masuk ke aula.',
-              'Semua para hadirin dimohon masuk ke dalam aula.'
-            ],
-            answer: 1,
-            explanation: 'Kata "hadirin" sudah bermakna jamak, sehingga penambahan kata "para" dan "sekalian" merupakan pemborosan kata (pleonasme).'
-          },
-          {
-            topic: 'Majas (Gaya Bahasa)',
-            level: 'C3 • Penerapan',
-            q: 'Perhatikan kalimat berikut: "Nyiur melambai-lambai di tepi pantai seakan menyambut kedatangan para wisatawan." Kalimat tersebut menggunakan majas...',
-            options: [
-              'Hiperbola',
-              'Personifikasi',
-              'Metafora',
-              'Simile'
-            ],
-            answer: 1,
-            explanation: 'Majas personifikasi memberikan sifat atau perilaku manusia ("melambai-lambai menyambut") kepada benda mati atau tumbuhan ("nyiur/pohon kelapa").'
-          },
-          {
-            topic: 'Majas Hiperbola',
-            level: 'C3 • Penerapan',
-            q: 'Manakah kalimat di bawah ini yang mengandung majas hiperbola?',
-            options: [
-              'Suara gemuruh petir itu menggelegar membelah angkasa.',
-              'Angin malam berbisik lembut di telingaku.',
-              'Ia adalah bintang kelas di SD Merah Putih.',
-              'Wajahnya pucat bagaikan kapas.'
-            ],
-            answer: 0,
-            explanation: '"Menggelegar membelah angkasa" merupakan ungkapan yang melebih-lebihkan kenyataan untuk memberi kesan dramatis (majas hiperbola).'
-          },
-          {
-            topic: 'Kegiatan Wawancara',
-            level: 'C3 • Penerapan',
-            q: 'Sebuah kelompok murid kelas 6 akan mewawancarai seorang perajin batik tulis. Pertanyaan wawancara yang tepat untuk menanyakan proses pembuatan batik adalah...',
-            options: [
-              'Siapa nama lengkap Bapak dan di mana alamat rumah Bapak?',
-              'Bagaimana tahapan proses membatik dari kain putih hingga siap dipasarkan, Pak?',
-              'Berapa harga satu lembar kain batik tulis ini?',
-              'Apakah Bapak senang bekerja sebagai perajin batik?'
-            ],
-            answer: 1,
-            explanation: 'Kata tanya "Bagaimana" digunakan untuk menanyakan proses, cara, atau tahapan pembuatan sesuatu secara rinci.'
-          },
-          {
-            topic: 'Laporan Hasil Pengamatan',
-            level: 'C2 • Pemahaman',
-            q: 'Hal utama yang wajib diperhatikan saat menyusun teks laporan hasil pengamatan adalah...',
-            options: [
-              'Ditulis berdasarkan imajinasi dan perasaan penulis semata',
-              'Disusun berdasarkan fakta objektif yang benar-benar diamati di lapangan',
-              'Menggunakan bahasa gaul agar menarik dibaca teman',
-              'Tidak perlu mencantumkan waktu dan lokasi pengamatan'
-            ],
-            answer: 1,
-            explanation: 'Teks laporan hasil pengamatan bersifat faktual dan objektif sesuai data nyata yang ditemukan saat pengamatan berlangsung.'
-          },
-          {
-            topic: 'Sinonim dan Antonim',
-            level: 'C2 • Pemahaman',
-            q: 'Dalam kalimat "Teknologi komunikasi modern mempercepat arus globalisasi informasi", antonim dari kata "modern" adalah...',
-            options: [
-              'Mutakhir',
-              'Canggih',
-              'Tradisional / Kuno',
-              'Digital'
-            ],
-            answer: 2,
-            explanation: 'Antonim (lawan kata) dari modern adalah tradisional atau kuno.'
-          },
-          {
-            topic: 'Tanda Baca Kutipan Langsung',
-            level: 'C3 • Penerapan',
-            q: 'Penulisan kalimat langsung yang tepat sesuai kaidah tanda baca adalah...',
-            options: [
-              'Ibu berpesan, "Jangan lupa membawa payung karena langit mendung."',
-              '"Ibu berpesan, jangan lupa membawa payung karena langit mendung."',
-              'Ibu berpesan "Jangan lupa membawa payung karena langit mendung".',
-              'Ibu berpesan: jangan lupa membawa payung karena langit mendung!'
-            ],
-            answer: 0,
-            explanation: 'Kalimat langsung diapit tanda petik ganda ("..."), diawali huruf kapital pada awal petikan, serta tanda titik diletakkan sebelum tanda petik penutup.'
-          },
-          {
-            topic: 'Grafik dan Infografik',
-            level: 'C4 • Analisis',
-            stimulus: 'Data pengunjung perpustakaan SD Pelita selama seminggu: Senin (35 murid), Selasa (42 murid), Rabu (38 murid), Kamis (55 murid), Jumat (30 murid).',
-            q: 'Pernyataan yang paling sesuai dengan data laporan di atas adalah...',
-            options: [
-              'Jumlah pengunjung paling sedikit terjadi pada hari Senin.',
-              'Kunjungan tertinggi terjadi pada hari Kamis sebanyak 55 murid.',
-              'Pengunjung hari Rabu lebih banyak daripada hari Selasa.',
-              'Total pengunjung selama lima hari adalah 180 murid.'
-            ],
-            answer: 1,
-            explanation: 'Berdasarkan data, jumlah tertinggi adalah 55 murid pada hari Kamis (total keseluruhan = 35+42+38+55+30 = 200 murid).'
-          },
-          {
-            topic: 'Kata Hubung (Konjungsi)',
-            level: 'C3 • Penerapan',
-            q: 'Hujan turun sangat deras sejak pagi, ... pertandingan sepak bola antar-kelas terpaksa ditunda hingga besok. Konjungsi yang tepat untuk melengkapi kalimat tersebut adalah...',
-            options: [
-              'tetapi',
-              'sehingga',
-              'melainkan',
-              'padahal'
-            ],
-            answer: 1,
-            explanation: 'Konjungsi "sehingga" menyatakan hubungan sebab-akibat antara hujan deras (sebab) dan penundaan pertandingan (akibat).'
-          },
-          {
-            topic: 'Ringkasan Teks',
-            level: 'C3 • Penerapan',
-            q: 'Langkah pertama yang paling tepat dilakukan sebelum membuat ringkasan sebuah teks bacaan panjang adalah...',
-            options: [
-              'Menyalin seluruh kalimat terakhir setiap paragraf',
-              'Membaca teks secara saksama untuk memahami gagasan umum dan mencatat ide pokok tiap paragraf',
-              'Mengubah judul bacaan menjadi lebih panjang',
-              'Menghapus semua nama tokoh dan tempat dalam teks'
-            ],
-            answer: 1,
-            explanation: 'Ringkasan disusun dengan menggabungkan ide-ide pokok dari setiap paragraf secara runtut tanpa mengubah makna asli bacaan.'
-          },
-          {
-            topic: 'Amanat Cerita',
-            level: 'C3 • Penerapan',
-            stimulus: 'Rani menemukan dompet berisi uang di halaman sekolah. Meski saat itu ia sangat membutuhkan uang untuk membeli buku gambar baru, Rani segera menyerahkan dompet tersebut kepada guru piket agar dikembalikan kepada pemiliknya.',
-            q: 'Amanat (pesan moral) yang dapat dipetik dari cerita tersebut adalah...',
-            options: [
-              'Kita harus selalu membeli buku gambar baru di koperasi sekolah',
-              'Kejujuran harus tetap dijunjung tinggi meskipun kita sedang dalam keadaan membutuhkan',
-              'Barang yang ditemukan di sekolah menjadi milik penemunya',
-              'Kita tidak boleh membawa dompet ke sekolah'
-            ],
-            answer: 1,
-            explanation: 'Amanat cerita tersebut menekankan pentingnya sikap jujur dan mengembalikan barang yang bukan hak kita.'
-          }
+          { topic: 'Unsur Intrinsik Cerita', level: 'C2 • Pemahaman', stimulus: 'Di sebuah desa pesisir yang tenang, hiduplah seorang nelayan tua bernama Pak Kardi. Setiap fajar menyingsing, ia mendayung perahunya dengan penuh semangat demi menyekolahkan kedua cucunya.', q: 'Latar waktu dan tempat yang tergambar dalam cuplikan cerita di atas adalah...', options: ['Malam hari di tengah hutan', 'Fajar (pagi hari) di desa pesisir', 'Siang hari di pasar ikan', 'Sore hari di pelabuhan kota'], answer: 1, explanation: 'Kata "desa pesisir" menunjukkan latar tempat, sedangkan "fajar menyingsing" menunjukkan latar waktu pagi hari.' },
+          { topic: 'Watak Tokoh', level: 'C3 • Penerapan', stimulus: 'Meskipun hujan gerimis mulai turun, Rina tetap mengantarkan buku catatan milik Siti yang tertinggal di kelas karena besok akan ada ulangan harian.', q: 'Watak tokoh Rina berdasarkan kutipan cerita tersebut adalah...', options: ['Ceroboh dan pelupa', 'Peduli dan setia kawan', 'Sombong dan acuh tak acuh', 'Pemalu dan penakut'], answer: 1, explanation: 'Tindakan Rina mengantarkan buku Siti agar bisa belajar menunjukkan sikap peduli dan setia kawan.' },
+          { topic: 'Ide Pokok Paragraf', level: 'C3 • Penerapan', stimulus: 'Hutan mangrove memiliki peran sangat penting bagi wilayah pesisir. Akar pohon mangrove mampu menahan gelombang pasang sehingga mencegah abrasi pantai. Selain itu, hutan mangrove juga menjadi tempat berkembang biak berbagai jenis ikan dan kepiting.', q: 'Ide pokok paragraf tersebut adalah...', options: ['Jenis-jenis ikan yang hidup di pantai', 'Cara menanam pohon mangrove di pesisir', 'Peran penting hutan mangrove bagi wilayah pesisir', 'Penyebab terjadinya abrasi di pantai'], answer: 2, explanation: 'Kalimat utama berada di awal paragraf (deduktif) yang membahas peran penting hutan mangrove bagi wilayah pesisir.' },
+          { topic: 'Formulir Pendaftaran', level: 'C2 • Pemahaman', q: 'Saat mengisi formulir pendaftaran anggota perpustakaan sekolah, informasi yang wajib ditulis pada kolom "Tempat, Tanggal Lahir" adalah...', options: ['Jalan Merdeka No. 10', 'Bandung, 14 Agustus 2014', 'SD Negeri Harapan Bangsa', 'Membaca dan menggambar'], answer: 1, explanation: 'Kolom Tempat, Tanggal Lahir diisi dengan nama kota/kabupaten kelahiran diikuti tanggal, bulan, dan tahun lahir.' },
+          { topic: 'Surat Resmi & Pribadi', level: 'C2 • Pemahaman', q: 'Bagian surat yang membedakan antara surat resmi dan surat pribadi adalah adanya...', options: ['Tanggal penulisan surat', 'Kop surat (kepala surat) dan nomor surat', 'Nama pengirim surat', 'Isi berita yang disampaikan'], answer: 1, explanation: 'Surat resmi dikeluarkan oleh instansi/lembaga sehingga memiliki kop surat, nomor surat, lampiran, dan perihal.' },
+          { topic: 'Teks Eksplanasi', level: 'C2 • Pemahaman', q: 'Tujuan utama penulisan teks eksplanasi ilmiah adalah untuk...', options: ['Menghibur pembaca dengan cerita khayalan', 'Menjelaskan proses terjadinya suatu fenomena alam atau sosial secara ilmiah', 'Membujuk pembaca agar membeli suatu produk', 'Menggambarkan keindahan suatu tempat wisata'], answer: 1, explanation: 'Teks eksplanasi menjelaskan proses "mengapa" dan "bagaimana" suatu peristiwa alam, ilmu pengetahuan, atau sosial terjadi.' },
+          { topic: 'Struktur Teks Eksplanasi', level: 'C3 • Penerapan', q: 'Urutan struktur teks eksplanasi yang tepat adalah...', options: ['Orientasi – Komplikasi – Resolusi', 'Pernyataan Umum – Deretan Penjelas – Interpretasi', 'Tujuan – Alat dan Bahan – Langkah-langkah', 'Judul – Salam Pembuka – Penutup'], answer: 1, explanation: 'Teks eksplanasi disusun atas pernyataan umum (pembuka), deretan penjelas (isi proses), dan interpretasi (penutup/simpulan).' },
+          { topic: 'Kosakata Baku', level: 'C3 • Penerapan', q: 'Manakah kelompok kata berikut yang seluruhnya merupakan kata baku sesuai KBBI?', options: ['Apotik, aktifitas, ijin', 'Apotek, aktivitas, izin', 'Nafas, prakter, resiko', 'Atlit, jadwal, kualitas'], answer: 1, explanation: 'Bentuk baku dalam KBBI adalah apotek (bukan apotik), aktivitas (bukan aktifitas), dan izin (bukan ijin).' },
+          { topic: 'Kalimat Efektif', level: 'C4 • Analisis', q: 'Perhatikan kalimat tidak efektif berikut: "Para hadirin sekalian dimohon untuk berdiri." Perbaikan kalimat tersebut agar menjadi efektif adalah...', options: ['Hadirin sekalian dimohon untuk berdiri.', 'Para hadirin dimohon berdiri.', 'Para hadirin semuanya dimohon berdiri.', 'Hadirin-hadirin dimohon untuk berdiri.'], answer: 1, explanation: 'Kata "para" dan "sekalian" sama-sama bermakna jamak. Menghilangkan "sekalian" menjadikan kalimat hemat dan efektif.' },
+          { topic: 'Majas Personifikasi', level: 'C3 • Penerapan', q: 'Kalimat berikut yang menggunakan majas personifikasi adalah...', options: ['Suaranya menggelegar membelah angkasa.', 'Nyiur melambai-lambai di tepi pantai menyapa wisatawan.', 'Ayah membanting tulang demi menghidupi keluarga.', 'Wajahnya bersinar bagaikan bulan purnama.'], answer: 1, explanation: 'Majas personifikasi memberikan sifat manusia kepada benda mati; pohon nyiur digambarkan "melambai-lambai menyapa".' },
+          { topic: 'Majas Metafora', level: 'C3 • Penerapan', q: 'Arti ungkapan "bintang kelas" dalam kalimat "Rani menjadi bintang kelas karena selalu meraih peringkat pertama" adalah...', options: ['Anak yang suka melihat bintang', 'Siswa paling pandai dan berprestasi di kelas', 'Anak yang duduk di barisan paling depan', 'Siswa yang menjadi ketua kelas'], answer: 1, explanation: 'Bintang kelas merupakan metafora untuk siswa yang paling menonjol kepandaian dan prestasinya.' },
+          { topic: 'Kalimat Langsung & Tidak Langsung', level: 'C3 • Penerapan', q: 'Penulisan kalimat langsung yang sesuai dengan EYD V adalah...', options: ['Ibu berkata, "Jangan lupa membawa payung, Nak!"', 'Ibu berkata "Jangan lupa membawa payung, Nak!"', 'Ibu berkata, "jangan lupa membawa payung, Nak"! ', '"Ibu berkata, Jangan lupa membawa payung, Nak!"'], answer: 0, explanation: 'Setelah kata pengiring diberi tanda koma, kalimat petikan diawali huruf kapital di dalam tanda petik ganda, dan tanda seru berada sebelum tanda petik tutup.' },
+          { topic: 'Sinonim dan Antonim', level: 'C2 • Pemahaman', q: 'Antonim (lawan kata) dari kata "konservasi" dalam teks lingkungan hidup adalah...', options: ['Pelestarian', 'Perlindungan', 'Eksploitasi berlebihan / perusakan', 'Pemeliharaan'], answer: 2, explanation: 'Konservasi berarti pemeliharaan dan perlindungan secara teratur untuk mencegah kerusakan, sehingga lawannya adalah perusakan.' },
+          { topic: 'Simpulan Bacaan', level: 'C4 • Analisis', stimulus: 'Penggunaan botol minum isi ulang dapat mengurangi tumpukan sampah plastik sekali pakai di sekolah. Selain menjaga kebersihan lingkungan, membawa air minum dari rumah juga lebih sehat dan hemat uang saku.', q: 'Simpulan yang paling tepat dari paragraf tersebut adalah...', options: ['Sampah plastik hanya berasal dari botol minuman', 'Membawa botol minum isi ulang bermanfaat bagi lingkungan, kesehatan, dan keuangan', 'Siswa dilarang jajan di kantin sekolah', 'Botol plastik sekali pakai lebih murah daripada botol isi ulang'], answer: 1, explanation: 'Simpulan merangkum seluruh gagasan penting dalam paragraf secara padu.' },
+          { topic: 'Teks Wawancara', level: 'C2 • Pemahaman', q: 'Orang yang memberikan informasi atau menjawab pertanyaan dalam kegiatan wawancara disebut...', options: ['Pewawancara', 'Narasumber', 'Moderator', 'Notulis'], answer: 1, explanation: 'Narasumber adalah informan yang memiliki pengetahuan atau keahlian terkait topik wawancara.' },
+          { topic: 'Kata Tanya', level: 'C3 • Penerapan', q: 'Kata tanya yang tepat untuk menanyakan proses terjadinya gerhana matahari adalah...', options: ['Siapa', 'Kapan', 'Bagaimana', 'Di mana'], answer: 2, explanation: 'Kata tanya "bagaimana" digunakan untuk menanyakan cara, keadaan, atau proses terjadinya suatu peristiwa.' },
+          { topic: 'Grafik & Infografik', level: 'C4 • Analisis', q: 'Tujuan penyajian data dalam bentuk infografik pada majalah dinding sekolah adalah...', options: ['Memperbanyak halaman bacaan agar terlihat tebal', 'Menyajikan informasi secara ringkas, visual, dan mudah dipahami pembaca', 'Menggantikan seluruh buku pelajaran di perpustakaan', 'Menyembunyikan angka-angka penting dalam laporan'], answer: 1, explanation: 'Infografik memadukan teks singkat dan elemen visual agar pembaca cepat memahami inti informasi.' },
+          { topic: 'Tanda Baca', level: 'C3 • Penerapan', q: 'Penggunaan tanda titik dua (:) yang tepat terdapat pada kalimat...', options: ['Ibu membeli: sayur, buah, dan ikan di pasar.', 'Ibu membeli keperluan dapur: sayur, buah, dan ikan.', 'Ibu: membeli sayur, buah, dan ikan di pasar.', 'Ibu membeli sayur: buah, dan ikan di pasar.'], answer: 1, explanation: 'Tanda titik dua dipakai pada akhir suatu pernyataan lengkap yang diikuti pemerincian.' },
+          { topic: 'Ringkasan Cerita', level: 'C2 • Pemahaman', q: 'Hal pertama yang harus dilakukan sebelum membuat ringkasan dari sebuah bacaan panjang adalah...', options: ['Menghitung jumlah huruf pada setiap paragraf', 'Membaca seluruh teks dengan saksama untuk memahami gagasan utamanya', 'Mengubah nama seluruh tokoh dalam cerita', 'Menulis ulang semua kalimat dari awal sampai akhir'], answer: 1, explanation: 'Membaca keseluruhan teks dengan cermat diperlukan agar dapat menemukan gagasan pokok tiap bagian sebelum dirangkai menjadi ringkasan.' },
+          { topic: 'Amanat Cerita', level: 'C4 • Analisis', stimulus: 'Semut bekerja keras mengumpulkan makanan sepanjang musim panas, sementara Belalang hanya bernyanyi. Ketika musim dingin tiba, Belalang kelaparan dan akhirnya dibantu oleh Semut.', q: 'Amanat yang terkandung dalam fabel tersebut adalah...', options: ['Jangan pernah membantu teman yang malas', 'Bekerja keras dan bersiaplah sejak dini untuk menghadapi masa depan', 'Bernyanyi adalah kegiatan yang dilarang saat musim panas', 'Musim dingin selalu membawa bencana bagi semua hewan'], answer: 1, explanation: 'Cerita mengajarkan pentingnya kerja keras, perencanaan masa depan, serta sikap saling menolong.' }
         ]
       },
-
       matematika: {
         id: 'matematika',
         name: 'Matematika',
-        shortName: 'Matematika',
         icon: 'fa-calculator',
-        color: 'indigo',
-        gradient: 'from-indigo-500 to-violet-600',
-        bgSoft: 'bg-indigo-50',
-        textCol: 'text-indigo-700',
-        borderCol: 'border-indigo-200',
-        description: 'Perkalian & pembagian pecahan dan desimal, rasio & perbandingan senilai, operasi hitung bilangan bulat, skala, dan kecepatan.',
+        gradient: 'from-emerald-600 to-teal-500',
+        bgSoft: 'bg-emerald-50',
+        textCol: 'text-emerald-700',
+        description: 'Perkalian & pembagian pecahan/desimal, rasio & perbandingan senilai, skala peta, kecepatan & debit, serta operasi bilangan bulat.',
         questions: [
-          {
-            topic: 'Perkalian Pecahan',
-            level: 'C2 • Pemahaman',
-            q: 'Hasil dari 3/4 × 8/9 dalam bentuk pecahan paling sederhana adalah...',
-            options: [
-              '24/36',
-              '2/3',
-              '3/8',
-              '1/2'
-            ],
-            answer: 1,
-            explanation: '3/4 × 8/9 = 24/36. Pembilang dan penyebut dibagi FPB-nya yaitu 12: (24 ÷ 12) / (36 ÷ 12) = 2/3.'
-          },
-          {
-            topic: 'Soal Cerita Perkalian Pecahan',
-            level: 'C3 • Penerapan',
-            q: 'Ibu memiliki persediaan tepung terigu sebanyak 2 1/2 kg. Sebanyak 3/5 bagian dari tepung tersebut digunakan untuk membuat kue bolu. Banyak tepung terigu yang digunakan Ibu adalah...',
-            options: [
-              '1 1/2 kg',
-              '1 1/4 kg',
-              '2 kg',
-              '3/4 kg'
-            ],
-            answer: 0,
-            explanation: '2 1/2 = 5/2. Tepung yang digunakan = 5/2 × 3/5 = 15/10 = 3/2 = 1 1/2 kg.'
-          },
-          {
-            topic: 'Pembagian Pecahan',
-            level: 'C2 • Pemahaman',
-            q: 'Hasil dari 4 1/2 ÷ 3/4 adalah...',
-            options: [
-              '3',
-              '4',
-              '6',
-              '8'
-            ],
-            answer: 2,
-            explanation: '4 1/2 ÷ 3/4 = 9/2 × 4/3 = 36/6 = 6.'
-          },
-          {
-            topic: 'Soal Cerita Pembagian Pecahan',
-            level: 'C3 • Penerapan',
-            q: 'Pak Hasan memiliki pita sepanjang 7,5 meter. Pita tersebut akan dipotong-potong sama panjang untuk hiasan kelas dengan panjang masing-masing 1 1/4 meter. Banyak potongan pita yang diperoleh Pak Hasan adalah...',
-            options: [
-              '5 potongan',
-              '6 potongan',
-              '7 potongan',
-              '8 potongan'
-            ],
-            answer: 1,
-            explanation: '7,5 meter = 7 1/2 = 15/2 meter. Panjang tiap potongan = 1 1/4 = 5/4 meter. Banyak potongan = 15/2 ÷ 5/4 = 15/2 × 4/5 = 60/10 = 6 potongan.'
-          },
-          {
-            topic: 'Perkalian Desimal',
-            level: 'C2 • Pemahaman',
-            q: 'Hasil dari 2,4 × 0,35 adalah...',
-            options: [
-              '0,084',
-              '0,84',
-              '8,4',
-              '84'
-            ],
-            answer: 1,
-            explanation: '24 × 35 = 840. Karena terdapat total 3 angka di belakang koma (1 pada 2,4 dan 2 pada 0,35), hasilnya menjadi 0,840 = 0,84.'
-          },
-          {
-            topic: 'Pembagian Desimal',
-            level: 'C3 • Penerapan',
-            q: 'Sebuah tangki berisi 18,6 liter minyak goreng yang akan dikemas ke dalam botol-botol kecil berkapasitas 0,6 liter. Banyak botol yang diperlukan adalah...',
-            options: [
-              '28 botol',
-              '31 botol',
-              '34 botol',
-              '36 botol'
-            ],
-            answer: 1,
-            explanation: '18,6 ÷ 0,6 = 186 ÷ 6 = 31 botol.'
-          },
-          {
-            topic: 'Konsep Rasio Sederhana',
-            level: 'C2 • Pemahaman',
-            q: 'Di dalam keranjang terdapat 16 buah apel dan 24 buah jeruk. Rasio banyak buah apel terhadap buah jeruk dalam bentuk paling sederhana adalah...',
-            options: [
-              '3 : 2',
-              '2 : 3',
-              '4 : 6',
-              '2 : 5'
-            ],
-            answer: 1,
-            explanation: 'Rasio apel : jeruk = 16 : 24. Kedua bilangan dibagi FPB-nya (8), sehingga menjadi 2 : 3.'
-          },
-          {
-            topic: 'Rasio Bagian terhadap Keseluruhan',
-            level: 'C3 • Penerapan',
-            q: 'Jumlah murid kelas 6A adalah 32 orang. Jika terdapat 12 murid laki-laki, maka rasio banyak murid perempuan terhadap seluruh murid kelas 6A adalah...',
-            options: [
-              '3 : 8',
-              '5 : 8',
-              '3 : 5',
-              '5 : 3'
-            ],
-            answer: 1,
-            explanation: 'Murid perempuan = 32 - 12 = 20 orang. Rasio perempuan : seluruh murid = 20 : 32. Disederhanakan (dibagi 4) menjadi 5 : 8.'
-          },
-          {
-            topic: 'Perbandingan Senilai',
-            level: 'C3 • Penerapan',
-            q: 'Perbandingan kelereng Dani dan Edo adalah 3 : 5. Jika jumlah kelereng mereka berdua adalah 64 butir, selisih kelereng Dani dan Edo adalah...',
-            options: [
-              '8 butir',
-              '16 butir',
-              '24 butir',
-              '40 butir'
-            ],
-            answer: 1,
-            explanation: 'Jumlah rasio = 3 + 5 = 8. Selisih rasio = 5 - 3 = 2. Selisih kelereng = (2 / 8) × 64 = 16 butir.'
-          },
-          {
-            topic: 'Harga Satuan & Rasio',
-            level: 'C3 • Penerapan',
-            q: 'Harga 4 buku tulis adalah Rp18.000,00. Jika Rina ingin membeli 7 buku tulis yang sama, uang yang harus dibayar Rina adalah...',
-            options: [
-              'Rp28.500,00',
-              'Rp31.500,00',
-              'Rp32.000,00',
-              'Rp36.000,00'
-            ],
-            answer: 1,
-            explanation: 'Harga 1 buku = Rp18.000 ÷ 4 = Rp4.500. Harga 7 buku = 7 × Rp4.500 = Rp31.500,00.'
-          },
-          {
-            topic: 'Skala Peta',
-            level: 'C3 • Penerapan',
-            q: 'Jarak antara Kota A dan Kota B pada peta adalah 5 cm. Jika peta tersebut menggunakan skala 1 : 1.200.000, jarak sebenarnya kedua kota tersebut adalah...',
-            options: [
-              '6 km',
-              '60 km',
-              '600 km',
-              '6.000 km'
-            ],
-            answer: 1,
-            explanation: 'Jarak sebenarnya = 5 cm × 1.200.000 = 6.000.000 cm. Diubah ke km (dibagi 100.000) = 60 km.'
-          },
-          {
-            topic: 'Mencari Skala',
-            level: 'C3 • Penerapan',
-            q: 'Tinggi sebuah gedung sebenarnya adalah 45 meter. Jika gedung tersebut digambar pada denah dengan tinggi 9 cm, skala yang digunakan adalah...',
-            options: [
-              '1 : 50',
-              '1 : 500',
-              '1 : 5.000',
-              '1 : 405'
-            ],
-            answer: 1,
-            explanation: '45 meter = 4.500 cm. Skala = Tinggi gambar : Tinggi sebenarnya = 9 : 4.500 = 1 : 500.'
-          },
-          {
-            topic: 'Kecepatan, Jarak, Waktu',
-            level: 'C3 • Penerapan',
-            q: 'Ayah mengendarai mobil dari rumah menuju kantor yang berjarak 45 km dengan kecepatan rata-rata 60 km/jam. Jika ayah berangkat pukul 06.30, ayah akan tiba di kantor pada pukul...',
-            options: [
-              '07.00',
-              '07.15',
-              '07.30',
-              '07.45'
-            ],
-            answer: 1,
-            explanation: 'Waktu tempuh = Jarak ÷ Kecepatan = 45 km ÷ 60 km/jam = 3/4 jam = 45 menit. Pukul 06.30 + 45 menit = pukul 07.15.'
-          },
-          {
-            topic: 'Debit Air',
-            level: 'C3 • Penerapan',
-            q: 'Sebuah keran air mengalirkan air dengan debit 15 liter/menit. Jika keran tersebut dibuka selama 20 menit untuk mengisi bak mandi, volume air yang tertampung adalah...',
-            options: [
-              '150 liter',
-              '250 liter',
-              '300 liter',
-              '350 liter'
-            ],
-            answer: 2,
-            explanation: 'Volume = Debit × Waktu = 15 liter/menit × 20 menit = 300 liter.'
-          },
-          {
-            topic: 'Operasi Campuran Bilangan Bulat',
-            level: 'C2 • Pemahaman',
-            q: 'Hasil dari -24 + 48 ÷ (-6) × 3 adalah...',
-            options: [
-              '-48',
-              '-12',
-              '0',
-              '12'
-            ],
-            answer: 0,
-            explanation: 'Kerjakan pembagian dan perkalian dari kiri terlebih dahulu: 48 ÷ (-6) = -8, lalu -8 × 3 = -24. Terakhir: -24 + (-24) = -48.'
-          },
-          {
-            topic: 'Soal Cerita Bilangan Bulat',
-            level: 'C4 • Analisis',
-            q: 'Suhu udara di dalam lemari pendingin mula-mula -4°C. Saat listrik padam selama 2 jam, suhu naik 3°C setiap 30 menit. Suhu di dalam lemari pendingin setelah 2 jam adalah...',
-            options: [
-              '4°C',
-              '8°C',
-              '12°C',
-              '-16°C'
-            ],
-            answer: 1,
-            explanation: '2 jam = 120 menit. Banyak kenaikan = 120 ÷ 30 = 4 kali. Total kenaikan = 4 × 3°C = 12°C. Suhu akhir = -4°C + 12°C = 8°C.'
-          },
-          {
-            topic: 'Urutan Pecahan & Desimal',
-            level: 'C3 • Penerapan',
-            q: 'Urutan bilangan berikut dari yang terkecil hingga terbesar adalah: 0,65 ; 3/4 ; 60% ; 0,7',
-            options: [
-              '60% ; 0,65 ; 0,7 ; 3/4',
-              '0,65 ; 60% ; 0,7 ; 3/4',
-              '3/4 ; 0,7 ; 0,65 ; 60%',
-              '60% ; 0,7 ; 0,65 ; 3/4'
-            ],
-            answer: 0,
-            explanation: 'Ubah semua ke bentuk desimal: 60% = 0,60; 0,65 = 0,65; 0,7 = 0,70; 3/4 = 0,75. Urutan dari terkecil: 0,60 (60%) ; 0,65 ; 0,70 (0,7) ; 0,75 (3/4).'
-          },
-          {
-            topic: 'Persentase & Diskon',
-            level: 'C3 • Penerapan',
-            q: 'Harga sebuah tas sekolah adalah Rp160.000,00. Toko memberikan diskon sebesar 25%. Harga tas setelah mendapat diskon adalah...',
-            options: [
-              'Rp40.000,00',
-              'Rp110.000,00',
-              'Rp120.000,00',
-              'Rp135.000,00'
-            ],
-            answer: 2,
-            explanation: 'Besar diskon = 25% × Rp160.000 = 1/4 × Rp160.000 = Rp40.000. Harga bayar = Rp160.000 - Rp40.000 = Rp120.000,00.'
-          },
-          {
-            topic: 'Rasio dalam Resep',
-            level: 'C4 • Analisis',
-            q: 'Untuk membuat 12 gelas jus mangga diperlukan 1,5 kg mangga. Jika Ibu ingin membuat 30 gelas jus mangga dengan kekentalan yang sama, banyak mangga yang dibutuhkan adalah...',
-            options: [
-              '3,0 kg',
-              '3,5 kg',
-              '3,75 kg',
-              '4,5 kg'
-            ],
-            answer: 2,
-            explanation: 'Perbandingan senilai: (30 / 12) × 1,5 kg = 2,5 × 1,5 kg = 3,75 kg mangga.'
-          },
-          {
-            topic: 'Operasi Hitung Bilangan Cacah',
-            level: 'C3 • Penerapan',
-            q: 'Koperasi sekolah membeli 15 pak buku tulis. Setiap pak berisi 12 buku. Buku tersebut dibagikan sama banyak kepada 36 murid berprestasi. Setiap murid menerima...',
-            options: [
-              '4 buku',
-              '5 buku',
-              '6 buku',
-              '8 buku'
-            ],
-            answer: 1,
-            explanation: 'Total buku = 15 × 12 = 180 buku. Dibagikan ke 36 murid = 180 ÷ 36 = 5 buku per murid.'
-          }
+          { topic: 'Perkalian Pecahan', level: 'C3 • Penerapan', q: 'Hasil dari 3/4 × 2/5 dalam bentuk pecahan paling sederhana adalah...', options: ['6/20', '3/10', '5/9', '1/2'], answer: 1, explanation: '3/4 × 2/5 = (3 × 2) / (4 × 5) = 6/20. Disederhanakan dengan membagi pembilang dan penyebut dengan 2 menjadi 3/10.' },
+          { topic: 'Pembagian Pecahan', level: 'C3 • Penerapan', q: 'Ibu memiliki 3 1/2 liter sirup yang akan dituangkan ke dalam botol kecil berkapasitas 1/4 liter. Banyak botol yang diperlukan Ibu adalah...', options: ['12 botol', '14 botol', '16 botol', '18 botol'], answer: 1, explanation: '3 1/2 ÷ 1/4 = 7/2 × 4/1 = 28/2 = 14 botol.' },
+          { topic: 'Operasi Desimal', level: 'C3 • Penerapan', q: 'Hasil dari 2,5 × 0,4 + 1,75 adalah...', options: ['2,75', '3,75', '11,75', '2,25'], answer: 0, explanation: 'Kerjakan perkalian terlebih dahulu: 2,5 × 0,4 = 1,0. Lalu 1,0 + 1,75 = 2,75.' },
+          { topic: 'Mengubah Pecahan ke Desimal', level: 'C2 • Pemahaman', q: 'Bentuk desimal dari pecahan 7/8 adalah...', options: ['0,78', '0,85', '0,875', '0,75'], answer: 2, explanation: '7 ÷ 8 = 0,875 (atau 7/8 × 125/125 = 875/1000 = 0,875).' },
+          { topic: 'Konsep Rasio', level: 'C2 • Pemahaman', q: 'Di dalam keranjang terdapat 12 buah apel dan 18 buah jeruk. Rasio banyak apel terhadap jeruk dalam bentuk paling sederhana adalah...', options: ['3 : 2', '2 : 3', '4 : 6', '2 : 5'], answer: 1, explanation: 'Rasio apel : jeruk = 12 : 18. Keduanya dibagi FPB-nya yaitu 6, menghasilkan 2 : 3.' },
+          { topic: 'Perbandingan Senilai', level: 'C3 • Penerapan', q: 'Harga 4 buah buku tulis adalah Rp14.000,00. Jika Rina membeli 7 buah buku tulis yang sama, uang yang harus dibayar adalah...', options: ['Rp21.000,00', 'Rp24.500,00', 'Rp28.000,00', 'Rp25.500,00'], answer: 1, explanation: 'Harga 1 buku = 14.000 ÷ 4 = Rp3.500. Harga 7 buku = 7 × 3.500 = Rp24.500,00.' },
+          { topic: 'Rasio Selisih', level: 'C4 • Analisis', q: 'Perbandingan usia Kakak dan Adik adalah 5 : 3. Jika selisih usia mereka adalah 6 tahun, maka usia Kakak adalah...', options: ['9 tahun', '12 tahun', '15 tahun', '18 tahun'], answer: 2, explanation: 'Selisih rasio = 5 - 3 = 2 bagian = 6 tahun, jadi 1 bagian = 3 tahun. Usia Kakak = 5 × 3 = 15 tahun.' },
+          { topic: 'Skala Peta', level: 'C3 • Penerapan', q: 'Jarak dua kota pada peta adalah 6 cm. Jika skala peta tersebut 1 : 500.000, maka jarak sebenarnya kedua kota adalah...', options: ['3 km', '30 km', '300 km', '3.000 km'], answer: 1, explanation: 'Jarak sebenarnya = 6 cm × 500.000 = 3.000.000 cm = 30 km.' },
+          { topic: 'Mencari Skala', level: 'C3 • Penerapan', q: 'Tinggi sebuah gedung sebenarnya adalah 40 meter. Jika digambar pada denah dengan tinggi 8 cm, skala denah tersebut adalah...', options: ['1 : 50', '1 : 500', '1 : 5.000', '1 : 320'], answer: 1, explanation: '40 meter = 4.000 cm. Skala = 8 : 4.000 = 1 : 500.' },
+          { topic: 'Kecepatan Rata-rata', level: 'C3 • Penerapan', q: 'Ayah mengendarai mobil menempuh jarak 135 km dalam waktu 2 jam 15 menit. Kecepatan rata-rata mobil Ayah adalah...', options: ['50 km/jam', '55 km/jam', '60 km/jam', '65 km/jam'], answer: 2, explanation: '2 jam 15 menit = 2,25 jam (9/4 jam). Kecepatan = 135 ÷ (9/4) = 135 × 4/9 = 60 km/jam.' },
+          { topic: 'Debit Air', level: 'C3 • Penerapan', q: 'Sebuah keran mengalirkan air dengan debit 15 liter/menit. Volume air yang mengalir selama 12 menit adalah...', options: ['150 liter', '180 liter', '200 liter', '120 liter'], answer: 1, explanation: 'Volume = Debit × Waktu = 15 liter/menit × 12 menit = 180 liter.' },
+          { topic: 'Persentase & Diskon', level: 'C4 • Analisis', q: 'Sebuah tas sekolah berharga Rp160.000,00 mendapat diskon 25%. Harga tas yang harus dibayar setelah diskon adalah...', options: ['Rp40.000,00', 'Rp110.000,00', 'Rp120.000,00', 'Rp135.000,00'], answer: 2, explanation: 'Diskon = 25% × 160.000 = Rp40.000. Harga bayar = 160.000 - 40.000 = Rp120.000,00.' },
+          { topic: 'Operasi Bilangan Bulat', level: 'C3 • Penerapan', q: 'Suhu udara di puncak gunung pada pagi hari adalah -4°C. Pada siang hari suhunya naik 11°C, lalu pada malam hari turun 5°C. Suhu udara pada malam hari adalah...', options: ['2°C', '7°C', '-2°C', '12°C'], answer: 0, explanation: '-4 + 11 - 5 = 7 - 5 = 2°C.' },
+          { topic: 'Perkalian & Pembagian Bulat', level: 'C3 • Penerapan', q: 'Hasil dari (-48) : 6 × (-3) adalah...', options: ['-24', '24', '-8', '8'], answer: 1, explanation: '(-48) : 6 = -8. Kemudian (-8) × (-3) = 24 (negatif dikali negatif menghasilkan positif).' },
+          { topic: 'FPB dalam Soal Cerita', level: 'C4 • Analisis', q: 'Bu Guru memiliki 36 pensil dan 48 penghapus yang akan dibagikan ke dalam bingkisan dengan jumlah sama banyak. Banyak bingkisan terbanyak yang dapat dibuat adalah...', options: ['6 bingkisan', '8 bingkisan', '12 bingkisan', '16 bingkisan'], answer: 2, explanation: 'FPB dari 36 dan 48 adalah 12. Jadi terbanyak dapat dibuat 12 bingkisan (masing-masing 3 pensil dan 4 penghapus).' },
+          { topic: 'KPK dalam Soal Cerita', level: 'C3 • Penerapan', q: 'Lampu A menyala setiap 6 detik dan lampu B menyala setiap 8 detik. Jika keduanya menyala bersamaan pada pukul 08.00.00, keduanya akan menyala bersamaan lagi pada pukul...', options: ['08.00.14', '08.00.24', '08.00.48', '08.00.16'], answer: 1, explanation: 'KPK dari 6 dan 8 adalah 24 detik. Jadi menyala bersamaan lagi pada pukul 08.00.24.' },
+          { topic: 'Luas Lingkaran', level: 'C3 • Penerapan', q: 'Sebuah taman berbentuk lingkaran memiliki jari-jari 14 meter. Luas taman tersebut adalah... (π = 22/7)', options: ['88 m²', '154 m²', '616 m²', '308 m²'], answer: 2, explanation: 'Luas = π × r² = 22/7 × 14 × 14 = 22 × 2 × 14 = 616 m².' },
+          { topic: 'Keliling Lingkaran', level: 'C3 • Penerapan', q: 'Roda sepeda memiliki diameter 50 cm. Keliling roda sepeda tersebut adalah... (π = 3,14)', options: ['78,5 cm', '157 cm', '314 cm', '1.962,5 cm'], answer: 1, explanation: 'Keliling = π × d = 3,14 × 50 = 157 cm.' },
+          { topic: 'Volume Kubus', level: 'C3 • Penerapan', q: 'Sebuah bak mandi berbentuk kubus memiliki panjang rusuk 80 cm. Volume air maksimal yang dapat ditampung bak tersebut adalah...', options: ['240 liter', '512 liter', '640 liter', '5.120 liter'], answer: 1, explanation: 'Volume = 80 × 80 × 80 = 512.000 cm³ = 512 dm³ = 512 liter.' },
+          { topic: 'Rata-rata (Mean)', level: 'C4 • Analisis', q: 'Nilai ulangan Matematika Budi selama 4 kali adalah 80, 85, 75, dan 90. Nilai rata-rata ulangan Budi adalah...', options: ['80,5', '82,5', '83,0', '85,0'], answer: 1, explanation: 'Jumlah nilai = 80 + 85 + 75 + 90 = 330. Rata-rata = 330 ÷ 4 = 82,5.' }
         ]
       },
-
       ipas: {
         id: 'ipas',
         name: 'IPAS (Alam & Sosial)',
-        shortName: 'IPAS',
         icon: 'fa-earth-asia',
-        color: 'emerald',
-        gradient: 'from-emerald-500 to-teal-600',
-        bgSoft: 'bg-emerald-50',
-        textCol: 'text-emerald-700',
-        borderCol: 'border-emerald-200',
-        description: 'Sistem gerak manusia (rangka, sendi, otot, saraf), sejarah kedatangan bangsa asing & perjuangan kemerdekaan, serta geografi benua.',
+        gradient: 'from-amber-600 to-orange-500',
+        bgSoft: 'bg-amber-50',
+        textCol: 'text-amber-700',
+        description: 'Sistem gerak & saraf manusia, sejarah kedatangan bangsa Eropa hingga Proklamasi Kemerdekaan, serta kondisi geografis benua-benua di dunia.',
         questions: [
-          {
-            topic: 'Sistem Rangka Manusia',
-            level: 'C2 • Pemahaman',
-            q: 'Rangka manusia disebut sebagai alat gerak pasif karena...',
-            options: [
-              'Tulang dapat bergerak sendiri tanpa bantuan organ lain',
-              'Tulang tidak dapat bergerak sendiri tanpa adanya tarikan atau kontraksi dari otot',
-              'Tulang hanya berfungsi melindungi organ dalam tubuh',
-              'Tulang terbuat dari zat kapur yang sangat lunak'
-            ],
-            answer: 1,
-            explanation: 'Tulang disebut alat gerak pasif karena tidak mampu menggerakkan dirinya sendiri; tulang bergerak karena digerakkan oleh otot (alat gerak aktif).'
-          },
-          {
-            topic: 'Jenis-Jenis Sendi',
-            level: 'C2 • Pemahaman',
-            q: 'Hubungan antartulang yang memungkinkan terjadinya gerakan ke segala arah, seperti pada tulang lengan atas dengan gelang bahu, disebut...',
-            options: [
-              'Sendi engsel',
-              'Sendi pelana',
-              'Sendi peluru',
-              'Sendi putar'
-            ],
-            answer: 2,
-            explanation: 'Sendi peluru menghubungkan tulang berbentuk bonggol dan mangkuk (pada bahu dan panggul), memungkinkan gerakan bebas ke segala arah.'
-          },
-          {
-            topic: 'Sendi Engsel & Putar',
-            level: 'C3 • Penerapan',
-            q: 'Ketika kita menekuk lengan bawah saat mengangkat buku, sendi yang bekerja pada bagian siku adalah...',
-            options: [
-              'Sendi engsel, karena bergerak satu arah seperti engsel pintu',
-              'Sendi peluru, karena berputar 360 derajat',
-              'Sendi geser, karena hanya bergeser sedikit',
-              'Sendi mati, karena tidak dapat digerakkan'
-            ],
-            answer: 0,
-            explanation: 'Sendi pada siku dan lutut adalah sendi engsel yang hanya memungkinkan gerakan satu arah (menekuk dan meluruskan).'
-          },
-          {
-            topic: 'Jenis-Jenis Otot Manusia',
-            level: 'C2 • Pemahaman',
-            q: 'Otot yang menempel pada rangka tubuh, berbentuk silindris memanjang dengan banyak inti di tepi, dan bekerja secara sadar sesuai perintah otak adalah...',
-            options: [
-              'Otot polos',
-              'Otot jantung',
-              'Otot lurik (otot rangka)',
-              'Otot refleks'
-            ],
-            answer: 2,
-            explanation: 'Otot lurik melekat pada rangka dan bekerja di bawah kesadaran kita (volunter), misalnya saat berjalan, menulis, atau berlari.'
-          },
-          {
-            topic: 'Sistem Saraf Manusia',
-            level: 'C3 • Penerapan',
-            q: 'Saat jari tangan tanpa sengaja menyentuh panci panas, tangan langsung menarik diri dengan sangat cepat sebelum otak sempat berpikir panjang. Mekanisme ini dikendalikan oleh...',
-            options: [
-              'Gerak sadar yang berpusat di otak besar',
-              'Gerak refleks yang berpusat di sumsum tulang belakang',
-              'Otot polos pada lambung',
-              'Tulang rawan pada persendian'
-            ],
-            answer: 1,
-            explanation: 'Gerak refleks merupakan respons cepat dan otomatis untuk melindungi tubuh dari bahaya yang jalur impulsnya melalui sumsum tulang belakang.'
-          },
-          {
-            topic: 'Kelainan Tulang & Kesehatan Gerak',
-            level: 'C3 • Penerapan',
-            q: 'Kebiasaan duduk membungkuk ke depan saat membaca atau menulis dalam waktu lama dapat menyebabkan kelainan tulang belakang yang disebut...',
-            options: [
-              'Lordosis',
-              'Kifosis',
-              'Skoliosis',
-              'Osteoporosis'
-            ],
-            answer: 1,
-            explanation: 'Kifosis adalah kelainan tulang belakang melengkung terlalu jauh ke belakang sehingga punggung tampak membungkuk.'
-          },
-          {
-            topic: 'Menjaga Kesehatan Sistem Gerak',
-            level: 'C2 • Pemahaman',
-            q: 'Nutrisi utama dan vitamin yang sangat dibutuhkan untuk membantu penyerapan kalsium guna mencegah pengeroposan tulang (osteoporosis) adalah...',
-            options: [
-              'Vitamin C dan zat besi',
-              'Vitamin D dan kalsium',
-              'Vitamin A dan karbohidrat',
-              'Vitamin K dan lemak jenuh'
-            ],
-            answer: 1,
-            explanation: 'Kalsium adalah mineral penyusun tulang, sedangkan Vitamin D (dibantu sinar matahari pagi) berfungsi memaksimalkan penyerapan kalsium.'
-          },
-          {
-            topic: 'Kedatangan Bangsa Eropa ke Nusantara',
-            level: 'C2 • Pemahaman',
-            q: 'Tujuan utama bangsa-bangsa Eropa (Portugis, Spanyol, Belanda, Inggris) datang ke kepulauan Nusantara pada abad ke-16 dikenal dengan semboyan 3G, yaitu...',
-            options: [
-              'Gold (kekayaan/rempah), Glory (kejayaan), dan Gospel (penyebaran agama)',
-              'Global, Green, dan Growth',
-              'Government, Gold, dan Guard',
-              'Glory, Grace, dan Gratitude'
-            ],
-            answer: 0,
-            explanation: 'Semboyan 3G (Gold: mencari kekayaan/rempah-rempah, Glory: kejayaan kekuasaan, Gospel: menyebarkan agama) melatarbelakangi penjelajahan samudra bangsa Eropa.'
-          },
-          {
-            topic: 'Monopoli Perdagangan VOC',
-            level: 'C3 • Penerapan',
-            q: 'Pada tahun 1602, Belanda mendirikan kongsi dagang VOC di Nusantara. Kebijakan VOC yang memusnahkan tanaman rempah-rempah milik rakyat Maluku agar harga rempah tetap tinggi di pasar Eropa disebut...',
-            options: [
-              'Tanam Paksa (Cultuurstelsel)',
-              'Kerja Rodi',
-              'Hak Ekstirpasi',
-              'Politik Etis'
-            ],
-            answer: 2,
-            explanation: 'Hak Ekstirpasi adalah hak VOC untuk menebang/memusnahkan tanaman rempah-rempah rakyat demi mengendalikan produksi dan mempertahankan monopoli harga.'
-          },
-          {
-            topic: 'Perlawanan Pahlawan Daerah',
-            level: 'C2 • Pemahaman',
-            q: 'Perang Diponegoro (1825–1830) di Jawa Tengah yang dipimpin oleh Pangeran Diponegoro meletus karena campur tangan Belanda di keraton serta...',
-            options: [
-              'Pemasangan patok-patok pembuatan jalan Belanda yang melintasi makam leluhur Pangeran Diponegoro tanpa izin',
-              'Penutupan pelabuhan di Pulau Sumatera',
-              'Pelarangan bahasa daerah di sekolah Belanda',
-              'Penangkapan Sultan Hasanuddin di Makassar'
-            ],
-            answer: 0,
-            explanation: 'Sebab khusus Perang Diponegoro adalah tindakan Belanda memasang patok jalan melewati tanah makam leluhur Pangeran Diponegoro di Tegalrejo.'
-          },
-          {
-            topic: 'Pergerakan Nasional Indonesia',
-            level: 'C3 • Penerapan',
-            q: 'Perbedaan strategi perjuangan bangsa Indonesia sesudah tahun 1908 (masa Pergerakan Nasional) dibandingkan sebelum tahun 1908 adalah...',
-            options: [
-              'Sesudah 1908 perjuangan bersifat kedaerahan dan hanya mengandalkan senjata tradisional',
-              'Sesudah 1908 perjuangan bersifat nasional, terorganisasi modern melalui organisasi pemuda/pendidikan, dan mengutamakan persatuan',
-              'Sebelum 1908 sudah menggunakan organisasi partai politik modern',
-              'Sesudah 1908 tidak ada lagi tokoh yang menentang penjajahan'
-            ],
-            answer: 1,
-            explanation: 'Lahirnya Budi Utomo (20 Mei 1908) dan Sumpah Pemuda (28 Oktober 1928) menandai perubahan strategi dari perjuangan fisik kedaerahan menjadi pergerakan modern yang bersifat nasional.'
-          },
-          {
-            topic: 'Sumpah Pemuda 1928',
-            level: 'C2 • Pemahaman',
-            q: 'Makna terpenting dari ikrar Sumpah Pemuda tanggal 28 Oktober 1928 bagi perjuangan kemerdekaan Indonesia adalah...',
-            options: [
-              'Menyatukan tekad seluruh pemuda dari berbagai suku dan daerah sebagai satu tanah air, satu bangsa, dan satu bahasa Indonesia',
-              'Membubarkan seluruh organisasi kepemudaan daerah',
-              'Memulai kerja sama militer dengan Jepang',
-              'Menetapkan teks Proklamasi Kemerdekaan'
-            ],
-            answer: 0,
-            explanation: 'Sumpah Pemuda menjadi tonggak pemersatu identitas nasional yang meruntuhkan sekat-sekat kedaerahan demi mencapai kemerdekaan Indonesia.'
-          },
-          {
-            topic: 'Peristiwa Rengasdengklok',
-            level: 'C4 • Analisis',
-            q: 'Pada tanggal 16 Agustus 1945, golongan pemuda membawa Ir. Soekarno dan Drs. Moh. Hatta ke Rengasdengklok dengan tujuan utama...',
-            options: [
-              'Menyembunyikan kedua tokoh dari sekutu selamanya',
-              'Menjauhkan Soekarno-Hatta dari pengaruh Jepang serta mendesak agar Proklamasi Kemerdekaan segera dilaksanakan tanpa menunggu janji Jepang',
-              'Menyusun Undang-Undang Dasar bersama tentara Jepang',
-              'Mengadakan upacara bendera di luar kota Jakarta'
-            ],
-            answer: 1,
-            explanation: 'Golongan pemuda ingin kemerdekaan Indonesia diproklamasikan secepatnya atas kekuatan bangsa sendiri, bebas dari campur tangan PPKI bentukan Jepang.'
-          },
-          {
-            topic: 'Proklamasi Kemerdekaan 17 Agustus 1945',
-            level: 'C2 • Pemahaman',
-            q: 'Teks Proklamasi Kemerdekaan Indonesia dirumuskan di rumah Laksamana Tadashi Maeda dan diketik secara autentik oleh...',
-            options: [
-              'Ahmad Soebardjo',
-              'Sayuti Melik',
-              'Fatmawati',
-              'Latief Hendraningrat'
-            ],
-            answer: 1,
-            explanation: 'Naskah proklamasi tulisan tangan Ir. Soekarno diketik oleh Sayuti Melik dengan beberapa penyempurnaan ejaan sebelum ditandatangani Soekarno-Hatta.'
-          },
-          {
-            topic: 'Benua-Benua di Dunia',
-            level: 'C2 • Pemahaman',
-            q: 'Benua terluas di permukaan bumi yang memiliki kenampakan alam berupa pegunungan tertinggi di dunia (Pegunungan Himalaya / Puncak Everest) adalah...',
-            options: [
-              'Benua Afrika',
-              'Benua Amerika',
-              'Benua Asia',
-              'Benua Eropa'
-            ],
-            answer: 2,
-            explanation: 'Benua Asia adalah benua terluas dan berpenduduk terbanyak di dunia, tempat terletaknya Pegunungan Himalaya dengan puncak tertinggi Gunung Everest.'
-          },
-          {
-            topic: 'Karakteristik Geografis Benua Afrika',
-            level: 'C3 • Penerapan',
-            q: 'Benua Afrika sering dijuluki sebagai "Benua Hitam" dan memiliki bentang alam ikonik berupa sungai terpanjang di dunia serta gurun pasir terluas di dunia, yaitu...',
-            options: [
-              'Sungai Amazon dan Gurun Gobi',
-              'Sungai Nil dan Gurun Sahara',
-              'Sungai Yangtze dan Gurun Atacama',
-              'Sungai Mississippi dan Gurun Gibson'
-            ],
-            answer: 1,
-            explanation: 'Sungai Nil (sungai terpanjang di dunia) dan Gurun Sahara (gurun panas terluas di dunia) terletak di Benua Afrika.'
-          },
-          {
-            topic: 'Karakteristik Benua Australia',
-            level: 'C2 • Pemahaman',
-            q: 'Keunikan geografis dan fauna yang dimiliki oleh Benua Australia adalah...',
-            options: [
-              'Terdiri atas lebih dari 50 negara berdaulat',
-              'Merupakan benua terkecil di dunia yang seluruh wilayah daratannya merupakan satu negara, serta memiliki fauna berkantung seperti kanguru dan koala',
-              'Dilalui oleh Pegunungan Andes yang bersalju abadi',
-              'Memiliki hutan hujan tropis terluas di dunia'
-            ],
-            answer: 1,
-            explanation: 'Australia adalah benua terkecil sekaligus negara benua yang terkenal dengan fauna endemik marsupialia (hewan berkantung) seperti kanguru dan koala.'
-          },
-          {
-            topic: 'Benua Eropa dan Iklim',
-            level: 'C3 • Penerapan',
-            q: 'Sebagian besar wilayah Benua Eropa beriklim subtropis hingga sedang sehingga mengalami empat musim dalam setahun, yaitu...',
-            options: [
-              'Musim hujan, kemarau, pancaroba, dan angin barat',
-              'Musim semi, musim panas, musim gugur, dan musim dingin',
-              'Musim salju abadi sepanjang tahun',
-              'Musim monsun timur dan monsun barat'
-            ],
-            answer: 1,
-            explanation: 'Karena letak lintangnya di belahan bumi utara (35°LU – 71°LU), sebagian besar negara Eropa mengalami empat musim: semi, panas, gugur, dan dingin.'
-          },
-          {
-            topic: 'Benua Amerika',
-            level: 'C3 • Penerapan',
-            q: 'Bentang alam terkenal di kawasan Amerika Selatan yang menjadi paru-paru dunia karena keanekaragaman hayati hutannya yang sangat luas adalah...',
-            options: [
-              'Hutan Hujan Tropis Amazon',
-              'Sabana Serengeti',
-              'Taiga Siberia',
-              'Stepa Eurasia'
-            ],
-            answer: 0,
-            explanation: 'Lembah Sungai Amazon di Amerika Selatan (terutama Brasil) memiliki hutan hujan tropis terluas di dunia yang dijuluki paru-paru dunia.'
-          },
-          {
-            topic: 'Letak Geografis Indonesia',
-            level: 'C4 • Analisis',
-            q: 'Indonesia terletak di posisi silang yang sangat strategis karena diapit oleh dua benua dan dua samudra, yaitu...',
-            options: [
-              'Benua Asia dan Benua Afrika, serta Samudra Pasifik dan Samudra Atlantik',
-              'Benua Asia dan Benua Australia, serta Samudra Hindia dan Samudra Pasifik',
-              'Benua Eropa dan Benua Asia, serta Samudra Arktik dan Samudra Hindia',
-              'Benua Amerika dan Benua Australia, serta Samudra Atlantik dan Samudra Pasifik'
-            ],
-            answer: 1,
-            explanation: 'Secara geografis, Indonesia berada di antara Benua Asia dan Benua Australia, serta di antara Samudra Hindia dan Samudra Pasifik.'
-          }
+          { topic: 'Sistem Gerak Manusia', level: 'C2 • Pemahaman', q: 'Alat gerak pasif pada manusia yang berfungsi menopang tubuh dan melindungi organ dalam adalah...', options: ['Otot', 'Tulang (rangka)', 'Sendi', 'Saraf'], answer: 1, explanation: 'Tulang disebut alat gerak pasif karena tidak dapat bergerak sendiri tanpa bantuan kontraksi dan relaksasi otot.' },
+          { topic: 'Jenis Sendi', level: 'C3 • Penerapan', q: 'Sendi yang memungkinkan gerakan ke segala arah seperti pada hubungan antara tulang lengan atas dan tulang belikat adalah...', options: ['Sendi engsel', 'Sendi peluru', 'Sendi putar', 'Sendi pelana'], answer: 1, explanation: 'Sendi peluru menghubungkan tulang berbentuk bonggol dan mangkuk sehingga dapat bergerak bebas ke segala arah.' },
+          { topic: 'Kelainan Tulang Belakang', level: 'C3 • Penerapan', q: 'Kebiasaan duduk membungkuk ke depan saat menulis dalam waktu lama dapat menyebabkan kelainan tulang belakang yang disebut...', options: ['Lordosis', 'Kifosis', 'Skoliosis', 'Osteoporosis'], answer: 1, explanation: 'Kifosis adalah kelainan tulang belakang melengkung ke belakang sehingga tubuh tampak membungkuk.' },
+          { topic: 'Sistem Saraf Pusat', level: 'C2 • Pemahaman', q: 'Pusat pengendali seluruh aktivitas tubuh, kesadaran, ingatan, dan kecerdasan manusia adalah...', options: ['Sumsum tulang belakang', 'Otak besar (serebrum)', 'Otak kecil (serebelum)', 'Saraf tepi'], answer: 1, explanation: 'Otak besar berfungsi mengatur proses berpikir, ingatan, kesadaran, dan gerakan sadar manusia.' },
+          { topic: 'Gerak Refleks', level: 'C4 • Analisis', q: 'Ketika tangan tidak sengaja menyentuh panci panas, tangan langsung menarik diri dengan cepat sebelum terasa sakit. Pusat kendali gerak cepat ini adalah...', options: ['Otak besar', 'Sumsum tulang belakang', 'Jantung', 'Tulang rusuk'], answer: 1, explanation: 'Gerak refleks merupakan gerakan cepat tanpa disadari yang pusat impulsnya melalui sumsum tulang belakang.' },
+          { topic: 'Kesehatan Sistem Gerak', level: 'C2 • Pemahaman', q: 'Vitamin yang sangat dibutuhkan tubuh untuk membantu penyerapan kalsium demi kesehatan dan kekuatan tulang adalah...', options: ['Vitamin A', 'Vitamin B', 'Vitamin C', 'Vitamin D'], answer: 3, explanation: 'Vitamin D (yang juga diaktifkan oleh sinar matahari pagi) membantu penyerapan kalsium untuk pertumbuhan tulang.' },
+          { topic: 'Kedatangan Bangsa Eropa', level: 'C2 • Pemahaman', q: 'Tujuan utama bangsa-bangsa Eropa (Portugis, Spanyol, Belanda) datang ke Nusantara pada abad ke-16 dikenal dengan semboyan 3G, yaitu...', options: ['Gold, Glory, Gospel', 'Good, Great, Global', 'Gold, Green, Glory', 'Gospel, Guard, Gold'], answer: 0, explanation: '3G meliputi Gold (mencari kekayaan/rempah-rempah), Glory (kejayaan/kekuasaan), dan Gospel (menyebarkan agama).' },
+          { topic: 'Perlawanan Daerah', level: 'C2 • Pemahaman', q: 'Perang Diponegoro (1825–1830) di Pulau Jawa dipicu oleh tindakan Belanda yang...', options: ['Menutup pelabuhan Banten', 'Memasang patok jalan melewati makam leluhur Pangeran Diponegoro tanpa izin', 'Menghapus sistem tanam paksa', 'Mengajak kerja sama perdagangan lada'], answer: 1, explanation: 'Belanda memasang patok pembangunan jalan melintasi tanah dan makam leluhur Pangeran Diponegoro di Tegalrejo.' },
+          { topic: 'Pergerakan Nasional', level: 'C2 • Pemahaman', q: 'Organisasi pergerakan nasional modern pertama di Indonesia yang didirikan pada tanggal 20 Mei 1908 oleh dr. Sutomo adalah...', options: ['Sarekat Islam', 'Budi Utomo', 'Indische Partij', 'Perhimpunan Indonesia'], answer: 1, explanation: 'Budi Utomo didirikan pada 20 Mei 1908 yang kemudian diperingati sebagai Hari Kebangkitan Nasional.' },
+          { topic: 'Sumpah Pemuda', level: 'C3 • Penerapan', q: 'Makna penting ikrar Sumpah Pemuda tanggal 28 Oktober 1928 bagi perjuangan kemerdekaan Indonesia adalah...', options: ['Perjuangan mulai bersifat kedaerahan', 'Menyatukan seluruh pemuda Indonesia dalam satu tanah air, satu bangsa, dan satu bahasa', 'Menyerahkan pemerintahan kepada Jepang', 'Membubarkan seluruh organisasi pemuda'], answer: 1, explanation: 'Sumpah Pemuda menjadi tonggak persatuan nasional yang menghapus perjuangan bersifat kedaerahan.' },
+          { topic: 'Peristiwa Rengasdengklok', level: 'C4 • Analisis', q: 'Tujuan golongan pemuda membawa Ir. Soekarno dan Drs. Moh. Hatta ke Rengasdengklok pada 16 Agustus 1945 adalah...', options: ['Menghindari serangan tentara Sekutu', 'Menjauhkan keduanya dari pengaruh Jepang agar segera memproklamasikan kemerdekaan', 'Menyusun undang-undang dasar baru', 'Meminta bantuan senjata kepada tentara Jepang'], answer: 1, explanation: 'Golongan pemuda ingin proklamasi dilakukan atas kekuatan bangsa sendiri tanpa campur tangan PPKI bentukan Jepang.' },
+          { topic: 'Proklamasi Kemerdekaan', level: 'C2 • Pemahaman', q: 'Naskah Proklamasi Kemerdekaan Indonesia diketik oleh...', options: ['Ahmad Soebardjo', 'Sayuti Melik', 'Fatmawati', 'Sukarni'], answer: 1, explanation: 'Sayuti Melik mengetik naskah proklamasi dengan beberapa perubahan ejaan yang telah disepakati.' },
+          { topic: 'Enam Benua di Dunia', level: 'C2 • Pemahaman', q: 'Benua terluas di permukaan bumi sekaligus tempat letak negara Indonesia adalah Benua...', options: ['Afrika', 'Amerika', 'Asia', 'Eropa'], answer: 2, explanation: 'Asia merupakan benua terluas dan berpenduduk terbanyak di dunia.' },
+          { topic: 'Karakteristik Benua Afrika', level: 'C2 • Pemahaman', q: 'Benua Afrika sering dijuluki sebagai "Benua Hitam" dan memiliki gurun terluas di dunia, yaitu Gurun...', options: ['Gobi', 'Sahara', 'Atacama', 'Victoria'], answer: 1, explanation: 'Gurun Sahara terletak di Afrika bagian utara dan merupakan gurun pasir terluas di dunia.' },
+          { topic: 'Karakteristik Benua Australia', level: 'C3 • Penerapan', q: 'Benua Australia memiliki fauna endemik berkantung yang khas seperti...', options: ['Harimau dan orangutan', 'Kanguru dan koala', 'Singa dan jerapah', 'Panda dan beruang kutub'], answer: 1, explanation: 'Kanguru, koala, dan walabi adalah hewan marsupial (berkantung) khas Benua Australia.' },
+          { topic: 'Benua Eropa', level: 'C2 • Pemahaman', q: 'Benua Eropa dan Benua Asia sebenarnya berada dalam satu daratan besar yang sering disebut...', options: ['Australasia', 'Eurasia', 'Pangea', 'Oseania'], answer: 1, explanation: 'Daratan gabungan Eropa dan Asia disebut Eurasia yang dipisahkan oleh Pegunungan Ural dan Laut Kaspia.' },
+          { topic: 'Benua Amerika', level: 'C3 • Penerapan', q: 'Sungai terpanjang kedua di dunia dengan debit air terbesar yang berada di Amerika Selatan adalah Sungai...', options: ['Nil', 'Amazon', 'Mississippi', 'Yangtze'], answer: 1, explanation: 'Sungai Amazon di Amerika Selatan memiliki hutan hujan tropis terluas di dunia.' },
+          { topic: 'Benua Antartika', level: 'C2 • Pemahaman', q: 'Benua yang seluruh permukaannya tertutup lapisan es abadi dan tidak dihuni penduduk tetap (hanya peneliti) adalah...', options: ['Arktik', 'Antartika', 'Greenland', 'Alaska'], answer: 1, explanation: 'Antartika berada di Kutub Selatan dan hanya ditempati stasiun penelitian ilmiah internasional.' },
+          { topic: 'Pemanfaatan Kondisi Geografis', level: 'C4 • Analisis', q: 'Belanda dikenal sebagai negara yang sukses memanfaatkan energi angin untuk menggerakkan kincir angin modern pembangkit listrik karena...', options: ['Terletak di wilayah gurun pasir', 'Memiliki hembusan angin laut yang kuat dan stabil sepanjang tahun', 'Tidak memiliki aliran sungai sama sekali', 'Berada di daerah khatulistiwa'], answer: 1, explanation: 'Letak geografis Belanda di pesisir Laut Utara membuatnya memiliki angin kencang yang dimanfaatkan sebagai energi terbarukan.' },
+          { topic: 'Interaksi Antarnegara', level: 'C3 • Penerapan', q: 'Indonesia mengekspor produk kopi, sawit, dan kerajinan ke negara-negara Eropa, sementara mengimpor mesin berteknologi tinggi. Kegiatan ini merupakan bentuk interaksi...', options: ['Pertukaran pelajar', 'Perdagangan internasional (ekspor-impor)', 'Kerja sama militer', 'Bantuan bencana alam'], answer: 1, explanation: 'Perdagangan internasional terjadi karena perbedaan sumber daya alam dan penguasaan teknologi antarnegara.' }
         ]
       },
-
       inggris: {
         id: 'inggris',
         name: 'Bahasa Inggris',
-        shortName: 'B. Inggris',
         icon: 'fa-language',
-        color: 'amber',
-        gradient: 'from-amber-500 to-orange-600',
-        bgSoft: 'bg-amber-50',
-        textCol: 'text-amber-700',
-        borderCol: 'border-amber-200',
-        description: 'Simple Past Tense (regular & irregular verbs), penggunaan was/were, keterangan waktu lampau, dan teks cerita pengalaman.',
+        gradient: 'from-violet-600 to-purple-500',
+        bgSoft: 'bg-violet-50',
+        textCol: 'text-violet-700',
+        description: 'Simple Past Tense (regular & irregular verbs), penggunaan to be lampau (was/were), keterangan waktu lampau, dan teks cerita pengalaman.',
         questions: [
-          {
-            topic: 'Simple Past Tense (Irregular Verb)',
-            level: 'C2 • Pemahaman',
-            q: 'Rina and her family ... to Yogyakarta by train last holiday.',
-            options: [
-              'go',
-              'goes',
-              'went',
-              'going'
-            ],
-            answer: 2,
-            explanation: 'Keterangan waktu "last holiday" (liburan lalu) menunjukkan masa lampau (Simple Past Tense). Bentuk lampau (Verb 2) dari "go" adalah "went".'
-          },
-          {
-            topic: 'Simple Past Tense (Regular Verb)',
-            level: 'C2 • Pemahaman',
-            q: 'Yesterday afternoon, Budi ... his mother water the flowers in the garden.',
-            options: [
-              'help',
-              'helped',
-              'helps',
-              'helping'
-            ],
-            answer: 1,
-            explanation: '"Yesterday afternoon" menunjukkan masa lampau. Kata kerja beraturan (regular verb) "help" mendapat akhiran -ed menjadi "helped".'
-          },
-          {
-            topic: 'Penggunaan Was dan Were',
-            level: 'C2 • Pemahaman',
-            q: 'The students ... very happy because they won the cleanliness competition two days ago.',
-            options: [
-              'was',
-              'were',
-              'is',
-              'are'
-            ],
-            answer: 1,
-            explanation: 'Subjek "The students" berbentuk jamak (plural) dan waktunya lampau ("two days ago"), sehingga to be past yang tepat adalah "were".'
-          },
-          {
-            topic: 'Penggunaan Was (Singular)',
-            level: 'C2 • Pemahaman',
-            q: 'I ... at my grandmother’s house in Bandung last weekend.',
-            options: [
-              'were',
-              'am',
-              'was',
-              'be'
-            ],
-            answer: 2,
-            explanation: 'Untuk subjek tunggal "I" dalam bentuk lampau (Simple Past), kata bantu yang digunakan adalah "was".'
-          },
-          {
-            topic: 'Kalimat Negatif Simple Past',
-            level: 'C3 • Penerapan',
-            q: 'Dina ... not come to school yesterday because she had a fever.',
-            options: [
-              'do',
-              'does',
-              'did',
-              'was'
-            ],
-            answer: 2,
-            explanation: 'Kalimat negatif pada Simple Past Tense dengan kata kerja utama ("come") menggunakan auxiliary "did not" (didn’t) + Verb 1.'
-          },
-          {
-            topic: 'Kalimat Tanya Simple Past',
-            level: 'C3 • Penerapan',
-            q: 'Teacher: "What ... you do last Sunday, Edo?"\nEdo: "I played badminton with my brother, Ma’am."',
-            options: [
-              'do',
-              'did',
-              'were',
-              'are'
-            ],
-            answer: 1,
-            explanation: 'Untuk menanyakan aktivitas di masa lampau ("last Sunday") dengan kata kerja "do", kata bantu yang tepat adalah "did".'
-          },
-          {
-            topic: 'Adverb of Time (Past)',
-            level: 'C2 • Pemahaman',
-            q: 'Which time expression is used for Simple Past Tense?',
-            options: [
-              'Tomorrow morning',
-              'Right now',
-              'Two weeks ago',
-              'Next month'
-            ],
-            answer: 2,
-            explanation: '"Two weeks ago" (dua minggu yang lalu) menunjukkan waktu lampau, sedangkan tomorrow/next month untuk masa depan dan right now untuk masa sekarang.'
-          },
-          {
-            topic: 'Irregular Verb (Eat -> Ate)',
-            level: 'C2 • Pemahaman',
-            q: 'My father bought some satay last night, and we ... it together in the dining room.',
-            options: [
-              'eat',
-              'eats',
-              'ate',
-              'eaten'
-            ],
-            answer: 2,
-            explanation: 'Bentuk lampau (Verb 2) dari kata kerja tidak beraturan "eat" adalah "ate".'
-          },
-          {
-            topic: 'Reading Comprehension (Past Experience)',
-            level: 'C3 • Penerapan',
-            stimulus: 'Last Sunday, Cici and her friends visited the City Museum. They saw many historical objects, old coins, and traditional weapons. Cici took many photos and wrote notes for her school report. They went home at 2 p.m.',
-            q: 'What did Cici do at the museum?',
-            options: [
-              'She bought traditional weapons.',
-              'She took many photos and wrote notes.',
-              'She played football with her friends.',
-              'She slept until 2 p.m.'
-            ],
-            answer: 1,
-            explanation: 'Berdasarkan kalimat ketiga pada teks: "Cici took many photos and wrote notes for her school report."'
-          },
-          {
-            topic: 'Reading Comprehension (Detail)',
-            level: 'C3 • Penerapan',
-            stimulus: 'Last Sunday, Cici and her friends visited the City Museum. They saw many historical objects, old coins, and traditional weapons. Cici took many photos and wrote notes for her school report. They went home at 2 p.m.',
-            q: 'When did Cici and her friends visit the City Museum?',
-            options: [
-              'Last Saturday',
-              'Yesterday morning',
-              'Last Sunday',
-              'Next Sunday'
-            ],
-            answer: 2,
-            explanation: 'Kalimat pertama teks menyebutkan secara jelas: "Last Sunday, Cici and her friends visited the City Museum."'
-          },
-          {
-            topic: 'Feelings in the Past',
-            level: 'C3 • Penerapan',
-            q: 'Raka lost his favorite story book at the park yesterday. He looked very ... .',
-            options: [
-              'excited',
-              'sad',
-              'proud',
-              'cheerful'
-            ],
-            answer: 1,
-            explanation: 'Kehilangan buku kesayangan membuat seseorang merasa sedih ("sad").'
-          },
-          {
-            topic: 'Irregular Verb (Write -> Wrote)',
-            level: 'C2 • Pemahaman',
-            q: 'Aisyah ... a postcard to her pen pal in Japan three days ago.',
-            options: [
-              'write',
-              'writes',
-              'wrote',
-              'writing'
-            ],
-            answer: 2,
-            explanation: 'Verb 2 dari "write" adalah "wrote".'
-          },
-          {
-            topic: 'Irregular Verb (Drink -> Drank)',
-            level: 'C2 • Pemahaman',
-            q: 'After running around the field, Bagas was very thirsty, so he ... two glasses of water.',
-            options: [
-              'drink',
-              'drank',
-              'drinks',
-              'drunk'
-            ],
-            answer: 1,
-            explanation: 'Kalimat menggunakan bentuk lampau ("was"), sehingga kata kerja yang sesuai adalah Verb 2 dari "drink", yaitu "drank".'
-          },
-          {
-            topic: 'Question Word (Where)',
-            level: 'C3 • Penerapan',
-            q: 'Siti: "... did you spend your school holiday?"\nLani: "I spent my holiday at my uncle’s farm in Malang."',
-            options: [
-              'Who',
-              'When',
-              'Where',
-              'Why'
-            ],
-            answer: 2,
-            explanation: 'Jawaban menyebutkan tempat ("at my uncle’s farm in Malang"), maka kata tanya yang tepat adalah "Where" (Di mana).'
-          },
-          {
-            topic: 'Regular Verb (Study -> Studied)',
-            level: 'C3 • Penerapan',
-            q: 'The sixth-grade students ... hard for the final semester assessment last night.',
-            options: [
-              'study',
-              'studyed',
-              'studied',
-              'studying'
-            ],
-            answer: 2,
-            explanation: 'Kata kerja berakhiran huruf konsonan + y ("study") diubah menjadi -ied saat menjadi bentuk lampau: "studied".'
-          },
-          {
-            topic: 'Short Dialogue Completion',
-            level: 'C3 • Penerapan',
-            q: 'Kevin: "Did you watch the traditional dance performance last night?"\nMaya: "Yes, ... . It was amazing!"',
-            options: [
-              'I do',
-              'I was',
-              'I did',
-              'I didn’t'
-            ],
-            answer: 2,
-            explanation: 'Pertanyaan dimulai dengan "Did you...?", maka jawaban singkat positifnya adalah "Yes, I did."'
-          },
-          {
-            topic: 'Irregular Verb (Buy -> Bought)',
-            level: 'C2 • Pemahaman',
-            q: 'Mother went to the traditional market this morning and ... fresh vegetables and fruits.',
-            options: [
-              'buy',
-              'buys',
-              'bought',
-              'buying'
-            ],
-            answer: 2,
-            explanation: 'Verb 2 (bentuk lampau) dari "buy" adalah "bought".'
-          },
-          {
-            topic: 'Arranging Jumbled Words',
-            level: 'C4 • Analisis',
-            q: 'Arrange these words into a good sentence:\nvisited (1) – Borobudur Temple (2) – we (3) – month (4) – last (5)',
-            options: [
-              '3 – 1 – 2 – 5 – 4',
-              '3 – 2 – 1 – 4 – 5',
-              '5 – 4 – 1 – 3 – 2',
-              '3 – 1 – 5 – 4 – 2'
-            ],
-            answer: 0,
-            explanation: 'Susunan kalimat yang benar adalah: "We (3) visited (1) Borobudur Temple (2) last (5) month (4)."'
-          },
-          {
-            topic: 'Vocabulary: Activities in the Past',
-            level: 'C2 • Pemahaman',
-            q: 'Yesterday, my brother and I ... in the swimming pool for two hours.',
-            options: [
-              'swim',
-              'swam',
-              'swims',
-              'swimming'
-            ],
-            answer: 1,
-            explanation: 'Verb 2 dari "swim" adalah "swam".'
-          },
-          {
-            topic: 'Identifying Verb 1 after Did',
-            level: 'C4 • Analisis',
-            q: 'Which sentence is grammatically CORRECT in Simple Past Tense?',
-            options: [
-              'She didn’t went to the library yesterday.',
-              'She didn’t go to the library yesterday.',
-              'She not went to the library yesterday.',
-              'She doesn’t go to the library yesterday.'
-            ],
-            answer: 1,
-            explanation: 'Setelah "didn’t" (did not), kata kerja harus kembali ke bentuk dasar (Verb 1: "go"), bukan Verb 2 ("went").'
-          }
+          { topic: 'Irregular Verbs (Past)', level: 'C2 • Pemahaman', q: 'Yesterday, my family and I _____ to Yogyakarta by train.', options: ['go', 'goes', 'went', 'going'], answer: 2, explanation: 'Keterangan waktu "Yesterday" menunjukkan Simple Past Tense. Bentuk lampau (Verb 2) dari "go" adalah "went".' },
+          { topic: 'Regular Verbs (Past)', level: 'C2 • Pemahaman', q: 'Siti _____ her grandmother in the village last Sunday.', options: ['visit', 'visited', 'visiting', 'visits'], answer: 1, explanation: '"Visit" adalah regular verb, sehingga bentuk lampaunya ditambah akhiran -ed menjadi "visited".' },
+          { topic: 'To Be Past (Was / Were)', level: 'C3 • Penerapan', q: 'The students _____ very happy at the museum two days ago.', options: ['was', 'were', 'is', 'am'], answer: 1, explanation: 'Subjek "The students" berbentuk jamak (plural), sehingga to be lampau yang tepat adalah "were".' },
+          { topic: 'To Be Past (Singular)', level: 'C3 • Penerapan', q: 'Budi _____ sick yesterday, so he did not come to school.', options: ['were', 'was', 'are', 'be'], answer: 1, explanation: 'Subjek "Budi" (he/singular) menggunakan to be lampau "was".' },
+          { topic: 'Negative Simple Past', level: 'C3 • Penerapan', q: 'Rani _____ watch television last night because she studied for the exam.', options: ['does not', 'did not', 'was not', 'do not'], answer: 1, explanation: 'Kalimat negatif Simple Past Tense menggunakan "did not" (didn\'t) diikuti kata kerja dasar (Verb 1: watch).' },
+          { topic: 'Interrogative Simple Past', level: 'C3 • Penerapan', q: '_____ you play football with your friends yesterday afternoon?', options: ['Do', 'Does', 'Did', 'Were'], answer: 2, explanation: 'Kalimat tanya Simple Past Tense dengan kata kerja utama "play" diawali dengan auxiliary "Did".' },
+          { topic: 'Time Expressions (Past)', level: 'C2 • Pemahaman', q: 'Which time expression is used for Simple Past Tense?', options: ['Tomorrow morning', 'Next week', 'Last month', 'Right now'], answer: 2, explanation: '"Last month" (bulan lalu) menunjukkan waktu yang sudah berlalu.' },
+          { topic: 'Verb 2 Recognition', level: 'C2 • Pemahaman', q: 'What is the past form (Verb 2) of the verb "buy"?', options: ['Buyed', 'Bought', 'Brought', 'Buying'], answer: 1, explanation: 'Verb 2 dari "buy" (membeli) adalah "bought", sedangkan "brought" adalah Verb 2 dari "bring" (membawa).' },
+          { topic: 'Verb 2 Recognition', level: 'C2 • Pemahaman', q: 'My mother _____ a delicious birthday cake for me last week.', options: ['make', 'makes', 'made', 'making'], answer: 2, explanation: 'Bentuk lampau (Verb 2) dari "make" adalah "made".' },
+          { topic: 'Reading Comprehension', level: 'C3 • Penerapan', stimulus: 'Last holiday, Made went to Bali Zoo with his parents. He saw many wild animals such as lions, elephants, and giraffes. He also took pictures with a tame parrot. Made felt very excited.', q: 'Where did Made go last holiday?', options: ['To the beach', 'To Bali Zoo', 'To the mountain', 'To his uncle\'s house'], answer: 1, explanation: 'Pada kalimat pertama tertulis jelas: "Last holiday, Made went to Bali Zoo with his parents."' },
+          { topic: 'Reading Comprehension', level: 'C3 • Penerapan', stimulus: 'Last holiday, Made went to Bali Zoo with his parents. He saw many wild animals such as lions, elephants, and giraffes. He also took pictures with a tame parrot. Made felt very excited.', q: 'How did Made feel during his trip?', options: ['He felt bored', 'He felt tired', 'He felt very excited', 'He felt scared'], answer: 2, explanation: 'Kalimat terakhir menyebutkan "Made felt very excited" (sangat senang/bersemangat).' },
+          { topic: 'Daily Past Activities', level: 'C3 • Penerapan', q: 'Before going to bed last night, Aisyah _____ a glass of warm milk.', options: ['drink', 'drank', 'drunk', 'drinks'], answer: 1, explanation: 'Verb 2 dari "drink" (minum) adalah "drank".' },
+          { topic: 'Question Words (Past)', level: 'C3 • Penerapan', q: 'A: "_____ did you do last weekend?"\nB: "I cleaned my bedroom and watered the flowers."', options: ['Who', 'Where', 'What', 'When'], answer: 2, explanation: 'Kata tanya "What" digunakan untuk menanyakan kegiatan apa yang dilakukan.' },
+          { topic: 'Question Words (Where)', level: 'C3 • Penerapan', q: 'A: "_____ did Dika go yesterday?"\nB: "He went to the library."', options: ['What', 'Where', 'Why', 'Who'], answer: 1, explanation: 'Jawaban menunjukkan tempat ("to the library"), maka kata tanya yang tepat adalah "Where".' },
+          { topic: 'Adjectives of Feeling', level: 'C2 • Pemahaman', q: 'Cici lost her favorite pencil case yesterday. She felt very _____.', options: ['happy', 'sad', 'proud', 'hungry'], answer: 1, explanation: 'Kehilangan barang kesayangan membuat seseorang merasa sedih ("sad").' },
+          { topic: 'Sentence Arrangement', level: 'C4 • Analisis', q: 'Arrange these words into a good sentence: cooked – mother – fried rice – my – yesterday', options: ['My mother fried rice cooked yesterday.', 'Yesterday cooked my mother fried rice.', 'My mother cooked fried rice yesterday.', 'Fried rice cooked my mother yesterday.'], answer: 2, explanation: 'Susunan kalimat Simple Past Tense yang benar: Subject (My mother) + Verb 2 (cooked) + Object (fried rice) + Time (yesterday).' },
+          { topic: 'Irregular Verbs (Write)', level: 'C2 • Pemahaman', q: 'Joshua _____ a letter to his pen pal in Japan two weeks ago.', options: ['write', 'wrote', 'written', 'writes'], answer: 1, explanation: 'Verb 2 dari "write" (menulis) adalah "wrote".' },
+          { topic: 'Past Continuous / Condition', level: 'C3 • Penerapan', q: 'It _____ rainy yesterday morning, so we stayed inside the classroom.', options: ['was', 'were', 'is', 'are'], answer: 0, explanation: 'Subjek "It" menggunakan to be lampau "was".' },
+          { topic: 'Dialogue Completion', level: 'C3 • Penerapan', q: 'Lina: "Did you finish your homework?"\nBeni: "Yes, I _____."', options: ['do', 'did', 'was', 'am'], answer: 1, explanation: 'Pertanyaan menggunakan "Did", maka jawaban singkat positifnya adalah "Yes, I did."' },
+          { topic: 'Story Moral / Summary', level: 'C4 • Analisis', stimulus: 'Yesterday, Andi found a wallet on the school yard. He did not take the money. He gave the wallet to his teacher. The teacher praised Andi for his honesty.', q: 'Why did the teacher praise Andi?', options: ['Because he found a lot of money', 'Because he was an honest boy', 'Because he cleaned the school yard', 'Because he came early to school'], answer: 1, explanation: 'Guru memuji Andi karena kejujurannya ("for his honesty") mengembalikan dompet yang ditemukan.' }
         ]
       },
-
       senirupa: {
         id: 'senirupa',
         name: 'Seni Rupa',
-        shortName: 'Seni Rupa',
         icon: 'fa-palette',
-        color: 'purple',
-        gradient: 'from-purple-500 to-fuchsia-600',
-        bgSoft: 'bg-purple-50',
-        textCol: 'text-purple-700',
-        borderCol: 'border-purple-200',
-        description: 'Unsur & prinsip seni rupa (ritme, keseimbangan, proporsi), menggambar ekspresif, ragam hias, ikatan & simpul makrame, serta anyaman.',
+        gradient: 'from-pink-600 to-fuchsia-500',
+        bgSoft: 'bg-pink-50',
+        textCol: 'text-pink-700',
+        description: 'Unsur & prinsip seni rupa (ritme, keseimbangan, proporsi), menggambar ekspresif, ragam hias Nusantara, makrame, dan teknik anyaman.',
         questions: [
-          {
-            topic: 'Unsur-Unsur Seni Rupa',
-            level: 'C2 • Pemahaman',
-            q: 'Unsur paling dasar dalam karya seni rupa yang menjadi awal terbentuknya garis, bidang, dan bentuk adalah...',
-            options: [
-              'Tekstur',
-              'Titik',
-              'Ritme',
-              'Proporsi'
-            ],
-            answer: 1,
-            explanation: 'Titik merupakan unsur seni rupa paling dasar; kumpulan titik yang memanjang akan membentuk garis.'
-          },
-          {
-            topic: 'Prinsip Ritme (Irama)',
-            level: 'C2 • Pemahaman',
-            q: 'Pengulangan satu atau beberapa unsur seni rupa (seperti garis, bentuk, atau warna) secara teratur maupun bervariasi sehingga menimbulkan kesan gerak disebut prinsip...',
-            options: [
-              'Ritme (irama)',
-              'Tekstur semu',
-              'Perspektif',
-              'Gradasi gelap terang'
-            ],
-            answer: 0,
-            explanation: 'Ritme atau irama dalam seni rupa tercipta melalui pengulangan unsur visual secara harmonis dan berkesinambungan.'
-          },
-          {
-            topic: 'Jenis Ritme dalam Seni Rupa',
-            level: 'C3 • Penerapan',
-            q: 'Deretan tiang pilar gedung sekolah yang memiliki bentuk, ukuran, dan jarak yang sama persis merupakan contoh penerapan ritme...',
-            options: [
-              'Ritme repetisi (pengulangan murni)',
-              'Ritme oposisi (pertentangan)',
-              'Ritme acak',
-              'Ritme asimetris'
-            ],
-            answer: 0,
-            explanation: 'Ritme repetisi adalah pengulangan unsur yang sama persis baik bentuk, ukuran, maupun jaraknya secara teratur.'
-          },
-          {
-            topic: 'Prinsip Keseimbangan (Balance)',
-            level: 'C2 • Pemahaman',
-            q: 'Prinsip seni rupa yang berkaitan dengan kesan kestabilan bobot visual antara bagian kiri dan kanan atau atas dan bawah pada suatu bidang gambar disebut...',
-            options: [
-              'Kesatuan (unity)',
-              'Keseimbangan (balance)',
-              'Penekanan (emphasis)',
-              'Komposisi warna'
-            ],
-            answer: 1,
-            explanation: 'Keseimbangan (balance) membuat karya seni rupa terasa nyaman dipandang dan tidak berat sebelah, baik secara simetris maupun asimetris.'
-          },
-          {
-            topic: 'Keseimbangan Simetris vs Asimetris',
-            level: 'C3 • Penerapan',
-            q: 'Saat menggambar seekor kupu-kupu, sayap kiri dan sayap kanan digambar dengan bentuk, corak, dan ukuran yang sama persis. Gambar tersebut menerapkan keseimbangan...',
-            options: [
-              'Asimetris',
-              'Simetris',
-              'Radial bebas',
-              'Kontras'
-            ],
-            answer: 1,
-            explanation: 'Keseimbangan simetris terjadi apabila objek di sisi kiri dan kanan memiliki bentuk dan ukuran yang sama persis seperti bayangan cermin.'
-          },
-          {
-            topic: 'Prinsip Proporsi',
-            level: 'C3 • Penerapan',
-            q: 'Dalam menggambar manusia, perbandingan ukuran antara kepala, badan, tangan, dan kaki harus tampak wajar dan selaras. Prinsip seni rupa yang diterapkan adalah...',
-            options: [
-              'Proporsi',
-              'Tekstur',
-              'Irama',
-              'Gelap terang'
-            ],
-            answer: 0,
-            explanation: 'Proporsi adalah kesebandingan ukuran antarbagian dalam suatu objek atau antarobjek dalam satu bidang gambar agar tampak logis dan harmonis.'
-          },
-          {
-            topic: 'Warna Primer dan Sekunder',
-            level: 'C2 • Pemahaman',
-            q: 'Jika pelukis mencampurkan warna primer kuning dan biru dengan perbandingan seimbang, warna sekunder yang dihasilkan adalah...',
-            options: [
-              'Ungu',
-              'Jingga (oranye)',
-              'Hijau',
-              'Cokelat tua'
-            ],
-            answer: 2,
-            explanation: 'Pencampuran warna primer: Kuning + Biru = Hijau; Merah + Kuning = Jingga; Merah + Biru = Ungu.'
-          },
-          {
-            topic: 'Menggambar Ekspresif',
-            level: 'C2 • Pemahaman',
-            q: 'Menggambar ekspresif memiliki ciri utama yaitu...',
-            options: [
-              'Harus menjiplak gambar menggunakan penggaris secara kaku',
-              'Mengutamakan kebebasan pengungkapan perasaan, emosi, dan imajinasi pembuatnya melalui goresan garis dan warna',
-              'Hanya boleh menggunakan pensil hitam putih',
-              'Meniru foto secara persis tanpa perubahan apa pun'
-            ],
-            answer: 1,
-            explanation: 'Gambar ekspresif merupakan ungkapan jiwa, perasaan, dan spontanitas seniman yang dituangkan secara bebas ke atas media gambar.'
-          },
-          {
-            topic: 'Ragam Hias Nusantara',
-            level: 'C2 • Pemahaman',
-            q: 'Motif ragam hias yang terinspirasi dari bentuk tumbuh-tumbuhan seperti sulur, daun, dan bunga disebut motif...',
-            options: [
-              'Fauna (animal)',
-              'Flora (vegetal)',
-              'Geometris',
-              'Figuratif'
-            ],
-            answer: 1,
-            explanation: 'Ragam hias flora (vegetal) mengambil inspirasi dari keindahan bentuk tumbuhan seperti daun, bunga, akar, dan sulur.'
-          },
-          {
-            topic: 'Ragam Hias Geometris',
-            level: 'C3 • Penerapan',
-            q: 'Motif batik kawung, pilin berganda, tumpal, dan meander termasuk dalam jenis ragam hias...',
-            options: [
-              'Figuratif',
-              'Geometris',
-              'Fauna',
-              'Realis'
-            ],
-            answer: 1,
-            explanation: 'Ragam hias geometris tersusun dari unsur-unsur ilmu ukur seperti garis lurus, lengkung, lingkaran, segitiga, dan segiempat yang diulang teratur.'
-          },
-          {
-            topic: 'Seni Makrame (Ikatan & Simpul)',
-            level: 'C2 • Pemahaman',
-            q: 'Seni kerajinan tangan merangkai tali atau benang menggunakan teknik simpul dan ikatan tanpa bantuan jarum atau mesin jahit disebut...',
-            options: [
-              'Makrame',
-              'Mozaik',
-              'Montase',
-              'Ukiran'
-            ],
-            answer: 0,
-            explanation: 'Makrame adalah karya seni kriya tekstil yang dibuat dengan teknik menyimpul tali sehingga menghasilkan karya fungsional maupun hias.'
-          },
-          {
-            topic: 'Jenis Simpul Dasar Makrame',
-            level: 'C2 • Pemahaman',
-            q: 'Simpul dasar dalam kerajinan makrame yang paling sering digunakan sebagai awalan untuk mengaitkan tali pada batang kayu atau ring gantungan kunci adalah...',
-            options: [
-              'Simpul kepala (lark’s head knot)',
-              'Simpul rantai',
-              'Simpul gordin',
-              'Simpul mati ganda'
-            ],
-            answer: 0,
-            explanation: 'Simpul kepala berfungsi sebagai simpul pengait awal pada kayu penyangga atau cincin/ring sebelum membuat simpul pipih atau spiral.'
-          },
-          {
-            topic: 'Bahan Tali Makrame',
-            level: 'C3 • Penerapan',
-            q: 'Jenis tali yang memiliki tekstur lembut, kuat, mudah disimpul, dan sering digunakan murid SD untuk membuat gelang atau gantungan pot makrame adalah...',
-            options: [
-              'Kawat baja dan rantai besi',
-              'Tali katun (cotton rope), tali kur, atau tali rami',
-              'Pipa paralon dan selang air',
-              'Kertas karton tebal'
-            ],
-            answer: 1,
-            explanation: 'Tali katun, tali kur, dan tali rami lentur serta kuat sehingga sangat ideal untuk teknik simpul makrame.'
-          },
-          {
-            topic: 'Seni Anyaman Nusantara',
-            level: 'C2 • Pemahaman',
-            q: 'Prinsip dasar pembuatan karya seni anyaman adalah menyilangkan dua arah bahan pipih yang disebut...',
-            options: [
-              'Lungsi (arah vertikal/memanjang) dan pakan (arah horizontal/melintang)',
-              'Sketsa dan arsiran',
-              'Kontur dan siluet',
-              'Simpul hidup dan simpul mati'
-            ],
-            answer: 0,
-            explanation: 'Anyaman dibuat dengan menyilangkan bilah pakan (horizontal) secara tumpang tindih pada bilah lungsi (vertikal).'
-          },
-          {
-            topic: 'Bahan Alam untuk Anyaman',
-            level: 'C3 • Penerapan',
-            q: 'Berikut ini yang merupakan kelompok bahan alam yang umum digunakan perajin Nusantara untuk membuat tikar, keranjang, dan topi anyaman adalah...',
-            options: [
-              'Sedotan plastik, pita kado, dan kertas origami',
-              'Bambu, rotan, daun pandan duri, dan enceng gondok',
-              'Kaca, keramik, dan aluminium',
-              'Tanah liat, gips, dan semen'
-            ],
-            answer: 1,
-            explanation: 'Bambu, rotan, daun pandan, mendong, dan enceng gondok adalah bahan serat alam lentur yang banyak diolah menjadi anyaman tradisional Indonesia.'
-          },
-          {
-            topic: 'Motif Anyaman Dasar',
-            level: 'C2 • Pemahaman',
-            q: 'Teknik menganyam dengan pola mengangkat satu bilah lungsi dan menindih satu bilah lungsi secara bergantian (1-1) disebut anyaman...',
-            options: [
-              'Anyaman tunggal / sasag (bilik)',
-              'Anyaman tiga sumbu',
-              'Anyaman lilit',
-              'Anyaman makrame'
-            ],
-            answer: 0,
-            explanation: 'Anyaman tunggal (sasag) merupakan motif anyaman paling dasar dengan pola silang satu-satu secara bergantian.'
-          },
-          {
-            topic: 'Tekstur dalam Seni Rupa',
-            level: 'C3 • Penerapan',
-            q: 'Permukaan kulit batang pohon atau anyaman bambu yang terasa kasar saat diraba secara langsung dengan ujung jari termasuk jenis tekstur...',
-            options: [
-              'Tekstur semu',
-              'Tekstur nyata',
-              'Tekstur bayangan',
-              'Tekstur datar'
-            ],
-            answer: 1,
-            explanation: 'Tekstur nyata adalah nilai raba suatu permukaan yang kondisi fisik dan visualnya sama-sama terasa kasar/halus saat disentuh.'
-          },
-          {
-            topic: 'Karya Seni Terapan (Fungsional)',
-            level: 'C3 • Penerapan',
-            q: 'Tas belanja dari anyaman rotan dan gantungan pot bunga dari tali makrame termasuk karya seni rupa terapan karena...',
-            options: [
-              'Hanya dapat dipajang di museum seni',
-              'Selain memiliki nilai keindahan estetis, juga memiliki fungsi praktis untuk digunakan dalam kehidupan sehari-hari',
-              'Tidak memiliki unsur warna dan bentuk',
-              'Dibuat menggunakan mesin pabrik berteknologi tinggi'
-            ],
-            answer: 1,
-            explanation: 'Seni rupa terapan (applied art) memadukan nilai keindahan sekaligus kegunaan praktis sehari-hari.'
-          },
-          {
-            topic: 'Prinsip Kesatuan (Unity)',
-            level: 'C4 • Analisis',
-            q: 'Mengapa prinsip kesatuan (unity) sangat penting dalam sebuah karya gambar atau kerajinan?',
-            options: [
-              'Agar setiap unsur gambar tampak terpisah-pisah dan bertabrakan',
-              'Agar seluruh unsur (garis, bentuk, warna, tekstur) saling mendukung sehingga karya terlihat utuh, serasi, dan harmonis',
-              'Agar gambar hanya menggunakan satu warna saja',
-              'Agar ukuran kertas gambar menjadi lebih besar'
-            ],
-            answer: 1,
-            explanation: 'Kesatuan (unity) menyatukan berbagai elemen rupa agar tidak tercerai-berai sehingga pesan visual tersampaikan dengan harmonis.'
-          },
-          {
-            topic: 'Apresiasi Karya Seni Daerah',
-            level: 'C3 • Penerapan',
-            q: 'Sikap apresiatif yang dapat dilakukan murid kelas 6 terhadap kerajinan anyaman dan ragam hias daerah di Indonesia adalah...',
-            options: [
-              'Menganggap kerajinan tradisional sudah ketinggalan zaman',
-              'Mempelajari cara pembuatannya, bangga menggunakannya, serta mempromosikan keindahannya',
-              'Merusak karya pameran seni di sekolah',
-              'Hanya mau memakai produk impor luar negeri'
-            ],
-            answer: 1,
-            explanation: 'Apresiasi seni meliputi penghargaan, pemahaman, kebanggaan, dan pelestarian warisan kriya Nusantara.'
-          }
+          { topic: 'Unsur Dasar Seni Rupa', level: 'C2 • Pemahaman', q: 'Unsur paling dasar dalam seni rupa yang menjadi awal terbentuknya garis, bidang, dan bentuk adalah...', options: ['Warna', 'Titik', 'Tekstur', 'Gelap terang'], answer: 1, explanation: 'Titik adalah unsur seni rupa paling dasar; kumpulan titik yang memanjang akan membentuk garis.' },
+          { topic: 'Warna Primer', level: 'C2 • Pemahaman', q: 'Kelompok warna yang termasuk warna primer (warna pokok) adalah...', options: ['Hijau, ungu, oranye', 'Merah, kuning, biru', 'Hitam, putih, abu-abu', 'Cokelat, merah muda, nila'], answer: 1, explanation: 'Warna primer terdiri dari merah, kuning, dan biru yang tidak dapat diperoleh dari campuran warna lain.' },
+          { topic: 'Warna Sekunder', level: 'C3 • Penerapan', q: 'Jika warna primer biru dicampur dengan warna primer kuning dengan takaran seimbang, akan menghasilkan warna sekunder...', options: ['Ungu', 'Oranye', 'Hijau', 'Cokelat'], answer: 2, explanation: 'Biru + Kuning = Hijau; Merah + Kuning = Oranye; Merah + Biru = Ungu.' },
+          { topic: 'Prinsip Ritme (Irama)', level: 'C2 • Pemahaman', q: 'Prinsip seni rupa yang tercipta melalui pengulangan unsur-unsur seperti garis, bentuk, atau warna secara teratur disebut...', options: ['Proporsi', 'Ritme (irama)', 'Komposisi', 'Perspektif'], answer: 1, explanation: 'Ritme atau irama dalam seni rupa adalah pengulangan satu atau beberapa unsur secara teratur dan berkesinambungan.' },
+          { topic: 'Prinsip Keseimbangan', level: 'C3 • Penerapan', q: 'Keseimbangan gambar di mana bagian sisi kiri dan sisi kanan memiliki bentuk serta ukuran yang sama persis disebut keseimbangan...', options: ['Asimetris', 'Simetris', 'Radial', 'Kontras'], answer: 1, explanation: 'Keseimbangan simetris menempatkan objek yang sama bentuk dan ukurannya pada kedua sisi bidang gambar.' },
+          { topic: 'Prinsip Proporsi', level: 'C3 • Penerapan', q: 'Saat menggambar pemandangan, ukuran pohon kelapa dibuat lebih tinggi dibandingkan ukuran manusia di dekatnya. Hal ini menerapkan prinsip...', options: ['Tekstur', 'Proporsi', 'Gradasi', 'Repetisi'], answer: 1, explanation: 'Proporsi adalah perbandingan ukuran yang ideal dan wajar antara bagian yang satu dengan bagian lain dalam suatu objek.' },
+          { topic: 'Tekstur dalam Seni Rupa', level: 'C2 • Pemahaman', q: 'Nilai raba atau sifat permukaan suatu benda (halus, kasar, licin, bergelombang) dalam seni rupa disebut...', options: ['Ruang', 'Tekstur', 'Bidang', 'Garis'], answer: 1, explanation: 'Tekstur adalah sifat permukaan benda yang dapat dirasakan secara nyata (tekstur nyata) maupun secara penglihatan (tekstur semu).' },
+          { topic: 'Menggambar Ekspresif', level: 'C2 • Pemahaman', q: 'Menggambar ekspresif adalah kegiatan menggambar yang bertujuan untuk...', options: ['Meniru foto secara persis menggunakan penggaris', 'Mencurahkan perasaan, imajinasi, dan emosi pembuatnya secara bebas', 'Membuat denah bangunan teknik', 'Mencetak poster iklan komersial'], answer: 1, explanation: 'Gambar ekspresif mengutamakan kebebasan pengungkapan perasaan dan ekspresi jiwa seniman.' },
+          { topic: 'Kesan Gelap Terang', level: 'C3 • Penerapan', q: 'Pemberian arsiran gelap terang pada gambar sebuah kendi bertujuan agar gambar terlihat...', options: ['Datar dan tipis', 'Memiliki volume (kesan tiga dimensi) dan pencahayaan alami', 'Lebih kecil dari ukuran kertas', 'Berwarna-warni seperti pelangi'], answer: 1, explanation: 'Gelap terang (value) menciptakan ilusi kedalaman, bayangan, dan volume tiga dimensi pada bidang dua dimensi.' },
+          { topic: 'Ragam Hias Nusantara', level: 'C2 • Pemahaman', q: 'Motif ragam hias yang terinspirasi dari bentuk tumbuh-tumbuhan seperti daun, bunga, dan sulur disebut motif...', options: ['Fauna', 'Flora (vegetal)', 'Geometris', 'Figuratif'], answer: 1, explanation: 'Motif flora mengambil inspirasi dari keindahan bentuk tumbuhan.' },
+          { topic: 'Ragam Hias Geometris', level: 'C3 • Penerapan', q: 'Motif batik Kawung dan Parang dari Jawa Tengah merupakan contoh ragam hias dengan pola dasar...', options: ['Figuratif', 'Geometris', 'Fauna', 'Kaligrafi'], answer: 1, explanation: 'Motif Kawung dan Parang tersusun dari pengulangan bentuk-bentuk geometris yang teratur.' },
+          { topic: 'Seni Makrame', level: 'C2 • Pemahaman', q: 'Karya kerajinan tangan yang dibuat dengan teknik menyimpul dan merangkai tali-temali tanpa menggunakan alat tenun maupun jarum disebut...', options: ['Batik', 'Makrame', 'Anyaman', 'Ukir'], answer: 1, explanation: 'Makrame berasal dari teknik kerajinan simpul tali menggunakan tangan.' },
+          { topic: 'Bahan Kerajinan Makrame', level: 'C3 • Penerapan', q: 'Jenis tali yang paling sering digunakan untuk membuat makrame gantungan pot atau hiasan dinding adalah...', options: ['Kawat besi berduri', 'Tali katun, tali kur, atau tali rami', 'Pita kaset', 'Benang jahit tipis'], answer: 1, explanation: 'Tali katun, tali kur, dan tali rami memiliki serat kuat, lentur, dan mudah dibentuk simpul.' },
+          { topic: 'Jenis Simpul Dasar', level: 'C2 • Pemahaman', q: 'Simpul dasar yang digunakan untuk mengawali atau mengakhiri ikatan tali agar tidak mudah lepas disebut simpul...', options: ['Simpul mati / simpul pangkal', 'Simpul rantai', 'Simpul gorden', 'Simpul tunggal'], answer: 0, explanation: 'Simpul mati dan simpul pangkal berfungsi mengunci ikatan tali dengan kuat.' },
+          { topic: 'Seni Anyaman', level: 'C2 • Pemahaman', q: 'Teknik membuat karya kerajinan dengan cara menyilangkan bahan-bahan pipih secara tumpang tindih (lungsi dan pakan) disebut...', options: ['Menganyam', 'Memahat', 'Mencetak', 'Menyulam'], answer: 0, explanation: 'Anyaman dibuat dengan menyilangkan bilah bahan arah vertikal (lungsi) dan horizontal (pakan).' },
+          { topic: 'Bahan Alam Anyaman', level: 'C3 • Penerapan', q: 'Bahan alam yang banyak dimanfaatkan perajin Indonesia untuk membuat tikar, tas, dan bakul anyaman adalah...', options: ['Bambu, rotan, dan daun pandan', 'Tanah liat dan pasir', 'Batu marmer dan granit', 'Kaca dan plastik bekas'], answer: 0, explanation: 'Bambu, rotan, mendong, dan daun pandan memiliki serat lentur dan kuat untuk dianyam.' },
+          { topic: 'Motif Anyaman Dasar', level: 'C3 • Penerapan', q: 'Motif anyaman di mana bilah pakan diangkat satu dan ditindih satu secara bergantian (1-1) disebut anyaman...', options: ['Anyaman kepang (sasag / tunggal)', 'Anyaman bilik (kepar)', 'Anyaman bunga cengkih', 'Anyaman truntum'], answer: 0, explanation: 'Anyaman tunggal (sasag) menggunakan pola tumpang tindih satu langkah satu.' },
+          { topic: 'Daur Ulang Kreatif', level: 'C4 • Analisis', q: 'Memanfaatkan kertas koran bekas yang digulung memanjang lalu dianyam menjadi keranjang merupakan penerapan prinsip...', options: ['Pemborosan bahan', 'Daur ulang ramah lingkungan (eco-art)', 'Seni patung klasik', 'Seni lukis digital'], answer: 1, explanation: 'Pemanfaatan limbah kertas menjadi benda pakai bernilai seni mengurangi sampah sekaligus melatih kreativitas.' },
+          { topic: 'Apresiasi Karya Seni', level: 'C2 • Pemahaman', q: 'Sikap yang tepat saat mengunjungi pameran karya seni rupa teman di sekolah adalah...', options: ['Menyentuh dan mencoret karya yang dipajang', 'Mengamati karya dengan tertib dan memberikan tanggapan yang santun', 'Mengejek karya teman yang berbeda gaya', 'Berlari-lari di dalam ruang pameran'], answer: 1, explanation: 'Apresiasi seni dilakukan dengan menghargai proses kreatif orang lain dan memberi masukan secara santun.' },
+          { topic: 'Fungsi Karya Kriya', level: 'C3 • Penerapan', q: 'Tas anyaman rotan dan gantungan kunci makrame termasuk karya seni rupa terapan karena...', options: ['Hanya dapat dipajang di museum', 'Memiliki nilai keindahan sekaligus fungsi pakai dalam kehidupan sehari-hari', 'Dibuat menggunakan mesin pabrik besar', 'Tidak memiliki unsur estetika'], answer: 1, explanation: 'Seni rupa terapan (applied art) mengutamakan fungsi kegunaan praktis tanpa meninggalkan nilai keindahan.' }
         ]
       }
     };
 
     // =========================================================================
-    // 2. STATE APLIKASI & PENYIMPANAN LOCALSTORAGE
+    // 2. STATE APLIKASI & PENYIMPANAN LOCALSTORAGE + GOOGLE SHEETS CLOUD SYNC
     // =========================================================================
-    const STORAGE_KEY_RECAP = 'asesmen_sd6_kurmer_rekap_v1';
-    const STORAGE_KEY_STUDENT = 'asesmen_sd6_kurmer_student_v1';
+    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwZh_ds-MHhkXuYYJsMO9GwZqMlE54E7MoFePSwJPz9LUB_bNd_bedb1hA5lDJC_dCU/exec";
+    const STORAGE_KEY_RECAP = 'asesmen_sd6_kurmer_rekap_v2';
+    const STORAGE_KEY_STUDENT = 'asesmen_sd6_kurmer_student_v2';
 
     let appState = {
       currentTab: 'beranda',
@@ -2292,6 +832,9 @@
       updateRecapBadge();
       renderRecapTable();
       updateModeDescription();
+
+      // Otomatis tarik data terbaru dari Google Sheets saat aplikasi dibuka
+      fetchRecapFromGoogleSheets(false);
 
       document.getElementById('input-mode').addEventListener('change', updateModeDescription);
     });
@@ -2460,6 +1003,7 @@
         renderSubjectsGrid();
       } else if (tabName === 'rekap') {
         renderRecapTable();
+        fetchRecapFromGoogleSheets(false);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -2899,6 +1443,9 @@
       saveRecapToStorage();
       updateRecapBadge();
 
+      // Kirim otomatis ke Google Sheets (Cloud Sync)
+      sendResultToGoogleSheets(record);
+
       // Tampilkan Halaman Hasil
       document.getElementById('quiz-active-container').classList.add('hidden');
       const resultContainer = document.getElementById('quiz-result-container');
@@ -2925,47 +1472,39 @@
 
       renderResultReviewList(subject);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast('Nilai berhasil disimpan ke Rekapitulasi Nilai Murid!', 'success');
+      showToast('Nilai berhasil disimpan & dikirim ke Google Sheets!', 'success');
     }
 
     function renderResultReviewList(subject) {
+      const reviewList = document.getElementById('result-review-list');
       const letters = ['A', 'B', 'C', 'D'];
-      const listEl = document.getElementById('result-review-list');
 
-      listEl.innerHTML = subject.questions.map((q, idx) => {
+      reviewList.innerHTML = subject.questions.map((q, idx) => {
         const userAns = appState.quiz.answers[idx];
         const isCorrect = userAns === q.answer;
-        const userAnsText = userAns !== null ? `${letters[userAns]}. ${q.options[userAns]}` : 'Tidak dijawab';
-        const correctAnsText = `${letters[q.answer]}. ${q.options[q.answer]}`;
+        const userAnsText = userAns !== null ? `${letters[userAns]}. ${escapeHtml(q.options[userAns])}` : 'Tidak dijawab';
+        const correctAnsText = `${letters[q.answer]}. ${escapeHtml(q.options[q.answer])}`;
 
         return `
-          <div class="p-5 rounded-2xl border ${isCorrect ? 'border-emerald-200 bg-emerald-50/30' : 'border-rose-200 bg-rose-50/30'}">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
-                  Nomor ${idx + 1} • ${isCorrect ? 'Benar' : 'Salah'}
-                </span>
-                <span class="text-xs font-semibold text-slate-500">${q.topic}</span>
-              </div>
-              <span class="text-[11px] font-bold text-slate-500">${q.level}</span>
+          <div class="p-5 rounded-2xl border ${isCorrect ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'}">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                Soal ${idx + 1} • ${isCorrect ? 'Benar (+5)' : 'Salah (0)'}
+              </span>
+              <span class="text-xs font-medium text-slate-500">${escapeHtml(q.topic)}</span>
             </div>
-
-            ${q.stimulus ? `<p class="text-xs italic text-slate-600 bg-white p-3 rounded-xl border border-slate-200 mb-2.5">${escapeHtml(q.stimulus)}</p>` : ''}
-            <p class="text-sm sm:text-base font-semibold text-slate-900 mb-3">${escapeHtml(q.q).replace(/\n/g, '<br>')}</p>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm mb-3">
+            ${q.stimulus ? `<p class="text-xs italic text-slate-600 bg-white/80 p-3 rounded-xl border border-slate-200 mb-2.5">${escapeHtml(q.stimulus)}</p>` : ''}
+            <p class="text-sm font-bold text-slate-900 mb-3">${escapeHtml(q.q).replace(/\n/g, '<br>')}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mb-3">
               <div class="p-2.5 rounded-xl bg-white border ${isCorrect ? 'border-emerald-300 text-emerald-800' : 'border-rose-300 text-rose-800'}">
-                <span class="font-bold block text-[11px] uppercase opacity-75">Jawaban Kamu:</span>
-                ${escapeHtml(userAnsText)}
+                <strong>Jawabanmu:</strong> ${userAnsText}
               </div>
-              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900">
-                <span class="font-bold block text-[11px] uppercase text-emerald-700">Kunci Jawaban Benar:</span>
-                ${escapeHtml(correctAnsText)}
+              <div class="p-2.5 rounded-xl bg-white border border-emerald-300 text-emerald-800">
+                <strong>Kunci Jawaban:</strong> ${correctAnsText}
               </div>
             </div>
-
-            <div class="p-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
-              <strong class="text-indigo-700"><i class="fa-solid fa-graduation-cap mr-1"></i> Pembahasan:</strong> ${escapeHtml(q.explanation)}
+            <div class="text-xs text-slate-700 bg-white/90 p-3 rounded-xl border border-slate-200 leading-relaxed">
+              <strong class="text-indigo-700">Pembahasan:</strong> ${escapeHtml(q.explanation)}
             </div>
           </div>
         `;
@@ -2975,6 +1514,143 @@
     function retryCurrentSubject() {
       if (appState.quiz.subjectId) {
         startSubjectQuiz(appState.quiz.subjectId);
+      }
+    }
+
+    // Kirim hasil pengerjaan siswa ke Google Apps Script (POST bebas CORS)
+    async function sendResultToGoogleSheets(record) {
+      if (!DEFAULT_SCRIPT_URL) return;
+      try {
+        const payload = {
+          nama: record.nama,
+          kelas: record.kelas,
+          absen: record.absen,
+          mapel: record.subjectName,
+          mode: record.mode,
+          benar: record.correct,
+          salah: record.wrong,
+          nilai: record.score
+        };
+
+        await fetch(DEFAULT_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn('Gagal mengirim ke Google Sheets (tersimpan di lokal):', err);
+      }
+    }
+
+    // Ambil rekap nilai terbaru dari Google Sheets (GET) dan gabungkan tanpa duplikat
+    async function fetchRecapFromGoogleSheets(showNotification = false) {
+      if (!DEFAULT_SCRIPT_URL) return;
+
+      const syncIcon = document.getElementById('sync-icon');
+      const syncBtn = document.getElementById('btn-sync-cloud');
+      const syncBadge = document.getElementById('cloud-sync-badge');
+
+      if (syncIcon) syncIcon.classList.add('fa-spin');
+      if (syncBtn) syncBtn.disabled = true;
+
+      try {
+        const response = await fetch(DEFAULT_SCRIPT_URL + '?t=' + Date.now(), {
+          method: 'GET',
+          redirect: 'follow'
+        });
+
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const rows = await response.json();
+
+        if (Array.isArray(rows)) {
+          // Pertahankan data simulasi atau data lokal yang belum masuk cloud
+          const mergedMap = new Map();
+
+          // Masukkan data dari Google Sheets terlebih dahulu sebagai sumber utama
+          rows.forEach((r, index) => {
+            if (!r.nama && !r.mapel) return;
+
+            let formattedTime = '-';
+            if (r.waktu) {
+              const parsedDate = new Date(r.waktu);
+              if (!isNaN(parsedDate.getTime())) {
+                formattedTime = parsedDate.toLocaleDateString('id-ID', {
+                  day: '2-digit', month: '2-digit', year: 'numeric'
+                }) + ' ' + parsedDate.toLocaleTimeString('id-ID', {
+                  hour: '2-digit', minute: '2-digit'
+                });
+              } else {
+                formattedTime = String(r.waktu);
+              }
+            }
+
+            const scoreNum = Number(r.nilai) || 0;
+            const correctNum = Number(r.benar) || 0;
+            const wrongNum = Number(r.salah) || (20 - correctNum);
+            const absenStr = String(r.absen || '').padStart(2, '0');
+            const namaStr = String(r.nama || 'Tanpa Nama').trim();
+            const mapelStr = String(r.mapel || '-').trim();
+            const kelasStr = String(r.kelas || '6A').trim();
+            const modeStr = String(r.mode || 'Mode Asesmen').trim();
+
+            const dedupKey = `${formattedTime}|${namaStr.toLowerCase()}|${mapelStr.toLowerCase()}|${scoreNum}`;
+            mergedMap.set(dedupKey, {
+              id: 'GS-' + index + '-' + scoreNum,
+              timestamp: formattedTime,
+              nama: namaStr,
+              kelas: kelasStr,
+              absen: absenStr,
+              subjectId: '',
+              subjectName: mapelStr,
+              correct: correctNum,
+              wrong: wrongNum,
+              total: 20,
+              score: scoreNum,
+              predicate: getKKTPPredicate(scoreNum).label,
+              mode: modeStr,
+              fromCloud: true
+            });
+          });
+
+          // Gabungkan data lokal jika ada yang belum tercatat di cloud (misal data simulasi)
+          appState.recapList.forEach(localItem => {
+            const dedupKey = `${localItem.timestamp}|${localItem.nama.toLowerCase()}|${localItem.subjectName.toLowerCase()}|${localItem.score}`;
+            if (!mergedMap.has(dedupKey)) {
+              mergedMap.set(dedupKey, localItem);
+            }
+          });
+
+          // Urutkan terbaru di atas (reverse urutan masuk sheet)
+          const cloudItems = Array.from(mergedMap.values()).reverse();
+          appState.recapList = cloudItems;
+          saveRecapToStorage();
+          updateRecapBadge();
+          renderRecapTable();
+
+          if (syncBadge) {
+            syncBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold';
+            syncBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Terhubung ke Google Sheets (Cloud Sync Aktif)</span>`;
+          }
+
+          if (showNotification) {
+            showToast(`Berhasil memuat ${rows.length} data nilai dari Google Sheets!`, 'success');
+          }
+        }
+      } catch (err) {
+        console.error('Gagal memuat data dari Google Sheets:', err);
+        if (syncBadge) {
+          syncBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold';
+          syncBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Mode Offline (Menampilkan Cadangan Lokal)</span>`;
+        }
+        if (showNotification) {
+          showToast('Gagal terhubung ke Google Sheets. Periksa koneksi internet Anda.', 'warning');
+        }
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('fa-spin');
+        if (syncBtn) syncBtn.disabled = false;
       }
     }
 
@@ -3342,17 +2018,17 @@
 
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8.5);
-        doc.text(`• Jumlah Data Pengerjaan : ${total} pengerjaan`, 18, blockY + 12.5);
-        doc.text(`• Rata-Rata Nilai Kelas    : ${avg}  |  Nilai Tertinggi: ${max}`, 18, blockY + 18);
-        doc.text(`• Ketuntasan (KKTP >= 75)  : ${passed} dari ${total} (${Math.round((passed / total) * 100)}%)`, 18, blockY + 23.5);
-
-        // Kolom Tanda Tangan Guru Kelas Kanan
+        // Kolom Tanda Tangan Kepala Sekolah & Guru Kelas 6 di Bagian Bawah PDF
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(9);
-        doc.text('Mengetahui,', 220, blockY + 5);
-        doc.text('Guru Kelas 6 SD,', 220, blockY + 10);
-        doc.text('( ................................................... )', 212, blockY + 27);
-        doc.text('NIP. ............................................', 212, blockY + 32);
+        doc.text('Mengetahui,', 158, blockY + 5);
+        doc.text('Kepala Sekolah,', 158, blockY + 10);
+        doc.text('( ........................................... )', 152, blockY + 27);
+        doc.text('NIP. ....................................', 152, blockY + 32);
+
+        doc.text('Guru Kelas 6 SD,', 228, blockY + 10);
+        doc.text('( ........................................... )', 222, blockY + 27);
+        doc.text('NIP. ....................................', 222, blockY + 32);
 
         const fileName = `Laporan_Asesmen_Kelas6_Sem1_${new Date().toISOString().slice(0, 10)}.pdf`;
         doc.save(fileName);
